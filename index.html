@@ -1,109 +1,336 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FTW - Forex Trading World</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
-header{padding:22px;background:#111;border-bottom:1px solid #b99443;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:28px;font-weight:900;color:#d8b45c}
-.logo span{color:white}
-.tag{font-size:10px;color:#aaa;letter-spacing:2px}
-main{max-width:650px;margin:auto;padding:18px}
-h1{color:#e1bd69;font-size:29px}
-.sub{color:#aaa;line-height:1.6}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
-.stat{background:#171717;border:1px solid #292929;padding:16px 5px;text-align:center;border-radius:12px}
-.stat strong{display:block;color:#e1bd69;font-size:21px}
-.stat small{color:#999}
-.card{background:#151515;border:1px solid #303030;border-radius:14px;padding:17px;margin:15px 0}
-.card h3{margin-top:0;color:#e1bd69}
-button{background:#d8b45c;color:#111;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
-.secondary{background:#242424;color:white;border:1px solid #555}
-input,textarea{width:100%;padding:13px;margin:7px 0;background:#222;color:white;border:1px solid #444;border-radius:8px}
-.post{border-top:1px solid #333;padding:15px 0}
-nav{position:sticky;bottom:0;background:#111;display:flex;justify-content:space-around;padding:17px 4px;border-top:1px solid #b99443}
-nav a{color:#d8b45c;text-decoration:none;font-size:12px}
-footer{text-align:center;color:#777;padding:25px;font-size:12px}
+body{margin:0;background:#080808;color:white;font-family:Arial,sans-serif}
+header{background:#111;padding:18px;text-align:center;border-bottom:1px solid #bd922e}
+h1{color:#d6aa45;margin:0}
+small{color:#aaa}
+main{max-width:700px;margin:auto;padding:15px}
+.card{background:#151515;border:1px solid #333;border-radius:12px;padding:15px;margin:14px 0}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#080808;color:white;border:1px solid #555;border-radius:7px}
+button{background:#c49a3a;color:#080808;border:0;border-radius:7px;padding:11px 16px;font-weight:bold;margin:5px;cursor:pointer}
+button.secondary{background:#333;color:white}
+.gold{color:#d6aa45}
+.hidden{display:none}
+.post{border-bottom:1px solid #444;padding:12px 0}
+nav{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+nav button{flex:1}
+#status{color:#e2bd65;text-align:center}
 </style>
 </head>
 <body>
 <header>
-<div><div class="logo">FTW<span>.</span></div><div class="tag">FOREX TRADING WORLD</div></div>
-<div style="color:#d8b45c">GLOBAL COMMUNITY</div>
+<h1>FTW</h1>
+<small>FOREX TRADING WORLD — GLOBAL TRADING NETWORK</small>
 </header>
+
 <main>
-<h1>One World. One Trading Community.</h1>
-<p class="sub">Connect with traders worldwide. Share your market ideas, trading journey and knowledge.</p>
-<div class="stats">
-<div class="stat"><strong>FTW</strong><small>Our Community</small></div>
-<div class="stat"><strong>24/7</strong><small>Global Network</small></div>
-<div class="stat"><strong>∞</strong><small>Possibilities</small></div>
-</div>
-<div class="card">
-<h3>Welcome to FTW</h3>
-<p class="sub">A global space for Forex, Gold and Crypto traders.</p>
-<button onclick="document.getElementById('create').scrollIntoView({behavior:'smooth'})">Create a Post</button>
-</div>
-<div class="card" id="create">
-<h3>Share with the World</h3>
-<input id="username" placeholder="Your trader username">
-<textarea id="message" rows="3" placeholder="Share your trading thoughts..."></textarea>
-<button onclick="addPost()">Publish Post</button>
-</div>
-<div class="card">
-<h3>Community Feed</h3>
-<div id="feed"><p class="sub">Welcome! Be the first to share an idea.</p></div>
-</div>
-<div class="card">
-<h3>About FTW</h3>
-<p class="sub">FTW — Forex Trading World<br>Founder & CEO: Awais Xaikh<br>CONNECT • TRADE • SHARE</p>
-</div>
-</main>
+<p id="status">Welcome to FTW</p>
+
+<section id="auth" class="card">
+<h2 class="gold">Join FTW</h2>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<input id="username" placeholder="Username (for signup)">
+<button onclick="signup()">Create Account</button>
+<button onclick="login()">Login</button>
+</section>
+
+<section id="app" class="hidden">
 <nav>
-<a href="#">HOME</a><a href="#create">CREATE</a><a href="#feed">FEED</a><a href="#about">PROFILE</a>
+<button onclick="showPage('feed')">Home</button>
+<button onclick="showPage('create')">Create Post</button>
+<button onclick="showPage('search')">Find Traders</button>
+<button onclick="showPage('profile')">My Profile</button>
+<button onclick="logout()" class="secondary">Logout</button>
 </nav>
-<footer>FTW © 2026 · Trading involves risk.</footer>
+
+<div id="feed" class="page card">
+<h2 class="gold">Global Trading Feed</h2>
+<div id="posts">Loading posts...</div>
+</div>
+
+<div id="create" class="page card hidden">
+<h2 class="gold">Create Post</h2>
+<select id="category">
+<option>Forex</option>
+<option>Gold</option>
+<option>Crypto</option>
+<option>Education</option>
+<option>General</option>
+</select>
+<textarea id="content" rows="5" placeholder="Share your trading thoughts... Use @username to mention a trader"></textarea>
+<button onclick="createPost()">Publish Post</button>
+</div>
+
+<div id="search" class="page card hidden">
+<h2 class="gold">Find Traders</h2>
+<input id="searchName" placeholder="Search username">
+<button onclick="searchUsers()">Search</button>
+<div id="users"></div>
+</div>
+
+<div id="profile" class="page card hidden">
+<h2 class="gold">My Profile</h2>
+<input id="myUsername" placeholder="Username">
+<input id="fullName" placeholder="Full name">
+<textarea id="bio" placeholder="Your bio"></textarea>
+<button onclick="saveProfile()">Save Profile</button>
+<div id="profileInfo"></div>
+</div>
+</section>
+</main>
+
 <script>
-function addPost(){
-let u=document.getElementById('username').value.trim()||'Trader';
-let m=document.getElementById('message').value.trim();
-if(!m){alert('Write a post first!');return}
-let p=document.createElement('div');
-p.className='post';
-let name=document.createElement('strong');
-name.style.color='#d8b45c';name.textContent=u;
-let content=document.createElement('p');
-content.textContent=m;
-let like=document.createElement('button');
-like.className='secondary';like.textContent='♡ Like 0';
-let count=0;
-like.onclick=()=>{count++;like.textContent='♥ Like '+count};
-p.append(name,content,like);
-document.getElementById('feed').prepend(p);
-document.getElementById('message').value='';
+const SUPABASE_URL = "https://avuokcxewupwshiepclh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GeE2G-v8ASbycFMrc3LRqQ_3MB0qLxg";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+
+function status(message){
+ document.getElementById("status").textContent = message;
 }
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,https://rrtpsryfceqeiymifwxk.supabase.co
-  SUPABASE_KEY sb_publishable_FANduciovCZWVONB2Ubdbg_96ad6TSR
-);
+async function signup(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+ const username = document.getElementById("username").value.trim();
 
-console.log("FTW Supabase Connected");
-</script>
+ if(!email || !password || !username){
+  status("Enter email, password and username.");
+  return;
+ }
+
+ const {data,error} = await db.auth.signUp({
+  email,password,
+  options:{data:{username:username}}
+ });
+
+ if(error){status(error.message);return;}
+ status("Account created. Check your email if confirmation is required.");
+}
+
+async function login(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ const {data,error} = await db.auth.signInWithPassword({email,password});
+ if(error){status(error.message);return;}
+ currentUser = data.user;
+ await startApp();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentUser = null;
+ document.getElementById("auth").classList.remove("hidden");
+ document.getElementById("app").classList.add("hidden");
+ status("You are logged out.");
+}
+
+async function startApp(){
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ status("Welcome to FTW!");
+ await loadProfile();
+ await loadPosts();
+ showPage("feed");
+}
+
+function showPage(page){
+ document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(page).classList.remove("hidden");
+ if(page==="feed") loadPosts();
+ if(page==="profile") loadProfile();
+}
+
+async function loadProfile(){
+ if(!currentUser)return;
+ const {data,error}=await db.from("profiles")
+  .select("*").eq("id",currentUser.id).maybeSingle();
+
+ if(error){status(error.message);return;}
+ if(data){
+  document.getElementById("myUsername").value=data.username||"";
+  document.getElementById("fullName").value=data.full_name||"";
+  document.getElementById("bio").value=data.bio||"";
+ }
+}
+
+async function saveProfile(){
+ const username=document.getElementById("myUsername").value.trim();
+ const full_name=document.getElementById("fullName").value.trim();
+ const bio=document.getElementById("bio").value.trim();
+
+ const {error}=await db.from("profiles").upsert({
+  id:currentUser.id,username,full_name,bio
+ });
+
+ status(error?error.message:"Profile saved!");
+}
+
+async function createPost(){
+ const content=document.getElementById("content").value.trim();
+ const category=document.getElementById("category").value;
+ if(!content){status("Write something first.");return;}
+
+ const {error}=await db.from("posts").insert({
+  user_id:currentUser.id,content,category
+ });
+
+ if(error){status(error.message);return;}
+ document.getElementById("content").value="";
+ status("Your post is published!");
+ showPage("feed");
+}
+
+async function loadPosts(){
+ const box=document.getElementById("posts");
+ box.innerHTML="Loading...";
+ const {data,error}=await db.from("posts")
+  .select("*").order("created_at",{ascending:false}).limit(50);
+
+ if(error){box.textContent=error.message;return;}
+ box.innerHTML="";
+
+ for(const post of data){
+  const {data:profile}=await db.from("profiles")
+   .select("username,full_name").eq("id",post.user_id).maybeSingle();
+
+  const {count}=await db.from("likes")
+   .select("*",{count:"exact",head:true}).eq("post_id",post.id);
+
+  const {count:comments}=await db.from("comments")
+   .select("*",{count:"exact",head:true}).eq("post_id",post.id);
+
+  const card=document.createElement("div");
+  card.className="post";
+
+  const heading=document.createElement("strong");
+  heading.textContent=(profile?.full_name||profile?.username||"FTW Trader");
+
+  const category=document.createElement("p");
+  category.className="gold";
+  category.textContent=post.category||"General";
+
+  const body=document.createElement("p");
+  body.textContent=post.content;
+
+  const likeButton=document.createElement("button");
+  likeButton.textContent="♥ Like ("+(count||0)+")";
+  likeButton.onclick=()=>toggleLike(post.id);
+
+  const commentButton=document.createElement("button");
+  commentButton.className="secondary";
+  commentButton.textContent="Comment ("+(comments||0)+")";
+  commentButton.onclick=()=>addComment(post.id);
+
+  const commentList=document.createElement("div");
+  commentList.id="comments-"+post.id;
+
+  const date=document.createElement("small");
+  date.textContent=new Date(post.created_at).toLocaleString();
+
+  card.append(heading,category,body,likeButton,commentButton,date,commentList);
+  box.appendChild(card);
+ }
+}
+
+async function toggleLike(postId){
+ const {data,error}=await db.from("likes")
+  .select("id").eq("post_id",postId).eq("user_id",currentUser.id);
+
+ if(error){status(error.message);return;}
+
+ if(data.length){
+  const result=await db.from("likes").delete()
+   .eq("post_id",postId).eq("user_id",currentUser.id);
+  if(result.error)status(result.error.message);
+ }else{
+  const result=await db.from("likes").insert({
+   post_id:postId,user_id:currentUser.id
+  });
+  if(result.error)status(result.error.message);
+ }
+ await loadPosts();
+}
+
+async function addComment(postId){
+ const content=prompt("Write your comment:");
+ if(!content||!content.trim())return;
+
+ const {error}=await db.from("comments").insert({
+  post_id:postId,user_id:currentUser.id,content:content.trim()
+ });
+
+ if(error){status(error.message);return;}
+ status("Comment published!");
+ await loadPosts();
+}
+
+async function searchUsers(){
+ const term=document.getElementById("searchName").value.trim();
+ const box=document.getElementById("users");
+ box.innerHTML="Searching...";
+
+ const {data,error}=await db.from("profiles")
+  .select("id,username,full_name,bio")
+  .ilike("username","%"+term+"%").limit(30);
+
+ if(error){box.textContent=error.message;return;}
+ box.innerHTML="";
+
+ for(const user of data){
+  if(user.id===currentUser.id)continue;
+
+  const div=document.createElement("div");
+  div.className="post";
+
+  const name=document.createElement("strong");
+  name.textContent=user.full_name||user.username||"Trader";
+
+  const bio=document.createElement("p");
+  bio.textContent=user.bio||"FTW Trader";
+
+  const button=document.createElement("button");
+  button.textContent="Follow";
+  button.onclick=()=>followUser(user.id,button);
+
+  div.append(name,bio,button);
+  box.appendChild(div);
+ }
+}
+
+async function followUser(userId,button){
+ const {error}=await db.from("follows").insert({
+  follower_id:currentUser.id,following_id:userId
+ });
+
+ if(error){status(error.message);return;}
+ button.textContent="Following";
+ button.disabled=true;
+ status("Trader followed!");
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session){
+  currentUser=data.session.user;
+  startApp();
+ }
+});
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){
+  currentUser=null;
+ }
+});
 </script>
 </body>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL = https://avuokcxewupwshiepclh.supabase.co/rest/v1/
-  const SUPABASE_KEY = sb_publishable_GeE2G-v8ASbycFMrc3LRqQ_3MB0qLxg
-
-const ftwDB = window.supabase.createClient(
-  SUPABASE_URL,https://avuokcxewupwshiepclh.supabase.co/rest/v1/
-  SUPABASE_KEYsb_publishable_GeE2G-v8ASbycFMrc3LRqQ_3MB0qLxg
-);
-</script>
-
-</html> 
+</html>
