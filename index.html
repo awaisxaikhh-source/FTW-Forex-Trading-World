@@ -289,18 +289,65 @@ async function addComment(postId){
 async function searchUsers(){
  const term=document.getElementById("search").value.trim();
  const box=document.getElementById("users");
+
  if(!term){box.innerHTML="";return;}
 
- const {data,error}=await db.from("profiles")
-  .select("id,username,bio").ilike("username","%"+term+"%").limit(20);
+ const {data:profiles,error}=await db.from("profiles")
+  .select("id,username,bio")
+  .ilike("username","%"+term+"%")
+  .limit(20);
 
  if(error){box.textContent=error.message;return;}
- box.innerHTML=(data||[]).filter(p=>p.id!==currentUser.id).map(p=>`
- <div class="post">
-  <b>@${escapeHTML(p.username)}</b>
-  <p class="small">${escapeHTML(p.bio||"FTW Trader")}</p>
-  <button onclick="followUser('${p.id}')">Follow</button>
- </div>`).join("")||"No traders found.";
+
+ const others=(profiles||[]).filter(p=>p.id!==currentUser.id);
+ if(!others.length){box.textContent="No traders found.";return;}
+
+ const {data:follows,error:followError}=await db.from("follows")
+  .select("following_id")
+  .eq("follower_id",currentUser.id);
+
+ if(followError){box.textContent=followError.message;return;}
+
+ const following=new Set((follows||[]).map(f=>f.following_id));
+
+ box.innerHTML=others.map(p=>{
+  const isFollowing=following.has(p.id);
+  return `
+   <div class="post">
+    <b>@${escapeHTML(p.username)}</b>
+    <p class="small">${escapeHTML(p.bio||"FTW Trader")}</p>
+    <button class="${isFollowing?"secondary":""}"
+     onclick="followUser('${p.id}',${isFollowing})">
+     ${isFollowing?"Following":"Follow"}
+    </button>
+   </div>`;
+ }).join("");
+}
+
+async function followUser(userId,isFollowing){
+ let result;
+
+ if(isFollowing){
+  result=await db.from("follows").delete()
+   .eq("follower_id",currentUser.id)
+   .eq("following_id",userId);
+ }else{
+  result=await db.from("follows").insert({
+   follower_id:currentUser.id,
+   following_id:userId
+  });
+ }
+
+ if(result.error){
+  status("Follow error: "+result.error.message);
+  return;
+ }
+
+ await searchUsers();
+ status(isFollowing?"Unfollowed successfully!":"Following successfully!");
+}
+
+
 }
 
 async function followUser(userId){
