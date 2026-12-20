@@ -69,6 +69,7 @@ nav button{flex:1;min-width:65px}
  <section id="create" class="card hidden">
   <h2>Create Post</h2>
   <textarea id="postText" placeholder="Share your trading thoughts..."></textarea>
+  <input type="file" id="postImage" accept="image/*,video/*">
   <button onclick="createPost()">Publish Post</button>
  </section>
 
@@ -192,17 +193,55 @@ async function saveProfile(){
  status("Profile saved.");
 }
 
+
 async function createPost(){
  const content=document.getElementById("postText").value.trim();
- if(!content){alert("Write something first.");return;}
+ const file=document.getElementById("postImage").files[0];
+
+ if(!content && !file){
+  alert("Write something or select a photo/video.");
+  return;
+ }
+
+ let image_url=null;
+
+ if(file){
+  if(file.size>50*1024*1024){
+   alert("File must be smaller than 50 MB.");
+   return;
+  }
+
+  status("Uploading media...");
+
+  const extension=file.name.split(".").pop();
+  const path=currentUser.id+"/"+Date.now()+"."+extension;
+
+  const {data:uploaded,error:uploadError}=await db.storage
+   .from("ftw-media")
+   .upload(path,file);
+
+  if(uploadError){
+   status("Upload error: "+uploadError.message);
+   return;
+  }
+
+  image_url=db.storage.from("ftw-media").getPublicUrl(uploaded.path).data.publicUrl;
+ }
 
  const {error}=await db.from("posts").insert({
-  user_id:currentUser.id,content
+  user_id:currentUser.id,
+  content,
+  image_url
  });
- if(error){status("Post error: "+error.message);return;}
+
+ if(error){
+  status("Post error: "+error.message);
+  return;
+ }
 
  document.getElementById("postText").value="";
- status("Post published!");
+ document.getElementById("postImage").value="";
+ status("Post published successfully!");
  showPage("home");
 }
 
@@ -232,6 +271,11 @@ async function loadFeed(){
  <div class="post">
   <strong>@${escapeHTML(names[p.user_id]||"Trader")}</strong>
   <p>${escapeHTML(p.content)}</p>
+${p.image_url ? (
+ /\.(mp4|webm|ogg)(\?|$)/i.test(p.image_url)
+ ? `<video src="${escapeHTML(p.image_url)}" controls style="width:100%;border-radius:10px"></video>`
+ : `<img src="${escapeHTML(p.image_url)}" style="width:100%;border-radius:10px">`
+) : ""}
   <button onclick="toggleLike('${p.id}',${liked.has(p.id)})">
    ${liked.has(p.id)?"Unlike":"Like"}
   </button>
