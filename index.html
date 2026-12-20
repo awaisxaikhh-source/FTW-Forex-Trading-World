@@ -1,379 +1,332 @@
-)
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FTW | Forex Trading World</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTW - Forex Trading World</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--gold:#d5ad55;--bg:#080808;--panel:#151515;--line:#333}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
-header{background:#101010;border-bottom:1px solid var(--gold);padding:18px;text-align:center}
-header h1{margin:0;color:var(--gold);letter-spacing:5px;font-size:30px}
-header p{margin:5px 0 0;color:#aaa;font-size:11px;letter-spacing:2px}
-main{max-width:760px;margin:auto;padding:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:13px 0}
-h2,h3{color:var(--gold)}
-input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#080808;color:white;border:1px solid #444;border-radius:7px}
+:root{--gold:#d8b15c;--bg:#080808;--panel:#151515;--border:#292929}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding-bottom:75px}
+header{height:62px;background:#101010;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 17px;position:sticky;top:0;z-index:5}
+.logo{font-size:25px;font-weight:900;letter-spacing:4px;color:var(--gold)}
+header span{font-size:12px;color:#aaa}
+main{max-width:650px;margin:auto;padding:12px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:13px}
+h2{color:var(--gold);font-size:19px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;background:#090909;border:1px solid #393939;border-radius:8px;color:white}
 textarea{resize:vertical}
-button{background:var(--gold);color:#080808;border:0;border-radius:7px;padding:11px 15px;margin:4px;font-weight:bold;cursor:pointer}
-button.secondary{background:#333;color:white}
-button:disabled{opacity:.5}
-nav{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
-nav button{flex:1;min-width:90px}
+button{background:var(--gold);color:#111;border:0;padding:11px 15px;border-radius:8px;font-weight:bold;cursor:pointer}
+button.secondary{background:#303030;color:white}
 .hidden{display:none!important}
-.gold{color:var(--gold)}
-.muted{color:#aaa;font-size:12px}
+#status{text-align:center;color:var(--gold);font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #3b3020;display:flex;justify-content:space-around;padding:9px 3px;z-index:10}
+nav button{background:transparent;color:#aaa;padding:8px 5px;font-size:11px;flex:1}
+nav button.active{color:var(--gold)}
 .post{padding:14px 0;border-bottom:1px solid #333}
 .post:last-child{border:0}
 .post p{white-space:pre-wrap;overflow-wrap:anywhere}
-.actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.posthead{display:flex;justify-content:space-between;gap:8px}
+.muted{color:#999;font-size:12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .actions button{font-size:12px}
-.user{padding:12px 0;border-bottom:1px solid #333}
-#status{text-align:center;color:var(--gold);font-size:13px}
-a{color:var(--gold)}
+.user{padding:13px 0;border-bottom:1px solid #333}
+#auth{max-width:450px;margin:30px auto}
 </style>
 </head>
 <body>
 <header>
-<h1>FTW</h1>
-<p>FOREX TRADING WORLD · GLOBAL TRADING NETWORK</p>
+<div class="logo">FTW</div>
+<span>FOREX TRADING WORLD</span>
 </header>
 
 <main>
-<p id="status">Welcome to FTW</p>
+<div id="status">Welcome to the global trading community</div>
 
 <section id="auth" class="card">
 <h2>Welcome to FTW</h2>
-<p class="muted">Connect with traders around the world.</p>
+<p class="muted">Connect with traders worldwide.</p>
 <input id="email" type="email" placeholder="Email address">
 <input id="password" type="password" placeholder="Password">
-<div id="signupFields">
-<input id="username" placeholder="Choose a username">
-</div>
+<input id="username" placeholder="Username (signup only)">
 <button onclick="signup()">Create Account</button>
-<button onclick="login()">Login</button>
-<p class="muted">Already registered? Enter your email and password to log in.</p>
+<button class="secondary" onclick="login()">Login</button>
 </section>
 
 <section id="app" class="hidden">
-<nav>
-<button onclick="page('feed')">Home</button>
-<button onclick="page('create')">Post</button>
-<button onclick="page('search')">Traders</button>
-<button onclick="page('profile')">Profile</button>
-<button onclick="page('notifications')">Alerts</button>
-<button onclick="page('messages')">Messages</button>
-<button class="secondary" onclick="logout()">Logout</button>
-</nav>
-
-<section id="feed" class="page card">
-<h2>Global Feed</h2>
-<div id="posts">Loading posts...</div>
+<section id="home" class="screen">
+<div class="card">
+<h2>Global Trading Community</h2>
+<p class="muted">Ideas, market discussions and trading education from traders around the world.</p>
+<button onclick="show('create')">＋ Create a Post</button>
+</div>
+<div class="card">
+<h2>Latest Posts</h2>
+<div id="feed">Loading feed...</div>
+</div>
 </section>
 
-<section id="create" class="page card hidden">
-<h2>Create a Post</h2>
+<section id="create" class="screen hidden">
+<div class="card">
+<h2>Create Post</h2>
 <select id="category">
-<option>Forex</option><option>Gold</option>
+<option>Gold</option><option>Forex</option>
 <option>Crypto</option><option>Education</option>
 <option>General</option>
 </select>
-<textarea id="content" rows="5" placeholder="Share your trading idea. Mention traders with @username"></textarea>
-<button onclick="createPost()">Publish</button>
+<textarea id="content" rows="5" placeholder="Share your market analysis or trading thoughts..."></textarea>
+<button onclick="createPost()">Publish Post</button>
+</div>
 </section>
 
-<section id="search" class="page card hidden">
-<h2>Find Traders</h2>
-<input id="searchName" placeholder="Search username">
-<button onclick="searchUsers()">Search</button>
-<div id="users"></div>
+<section id="explore" class="screen hidden">
+<div class="card">
+<h2>Explore Traders</h2>
+<input id="searchTerm" placeholder="Search username">
+<button onclick="searchTraders()">Search</button>
+<div id="results"></div>
+</div>
 </section>
 
-<section id="profile" class="page card hidden">
-<h2>My Public Profile</h2>
+<section id="profile" class="screen hidden">
+<div class="card">
+<h2>My Profile</h2>
 <input id="myUsername" placeholder="Username">
-<input id="fullName" placeholder="Full name">
-<textarea id="bio" placeholder="Write your bio"></textarea>
+<input id="myName" placeholder="Full name">
+<textarea id="myBio" placeholder="Your trading bio"></textarea>
 <button onclick="saveProfile()">Save Profile</button>
-<div id="profileInfo"></div>
+</div>
 </section>
 
-<section id="notifications" class="page card hidden">
-<h2>Notifications</h2>
-<div id="alerts">Notifications will appear here when database notifications are configured.</div>
-</section>
-
-<section id="messages" class="page card hidden">
-<h2>Messages</h2>
-<p class="muted">You can message a trader you follow, once messaging is enabled in the database.</p>
-<input id="messageUser" placeholder="Recipient user ID">
-<textarea id="messageText" placeholder="Write a message"></textarea>
-<button onclick="sendMessage()">Send Message</button>
-<div id="messageList"></div>
+<section id="activity" class="screen hidden">
+<div class="card">
+<h2>Activity</h2>
+<p class="muted">Your notifications will be shown here.</p>
+<div id="alerts">No notifications loaded yet.</div>
+</div>
 </section>
 </section>
 </main>
 
+<nav id="bottomNav" class="hidden">
+<button class="active" onclick="show('home',this)">⌂<br>Home</button>
+<button onclick="show('explore',this)">⌕<br>Explore</button>
+<button onclick="show('create',this)">＋<br>Post</button>
+<button onclick="show('activity',this)">♡<br>Activity</button>
+<button onclick="show('profile',this)">◉<br>Profile</button>
+</nav>
+
 <script>
-const SUPABASE_URL = "https://avuokcxewupwshiepclh.supabase.co";
-const SUPABASE_KEY = "sb_publishable_GeE2G-v8ASbycFMrc3LRqQ_3MB0qLxg";
-const SITE_URL = "https://awaisxaikhh-source.github.io/FTW-Forex-Trading-World/";
+const URL="https://avuokcxewupwshiepclh.supabase.co";
+const KEY="sb_publishable_GeE2G-v8ASbycFMrc3LRqQ_3MB0qLxg";
+const db=window.supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+let me=null;
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let currentUser = null;
-
-function say(message){
- document.getElementById("status").textContent=message;
-}
-function el(id){return document.getElementById(id)}
-function safe(value){
- return String(value??"");
-}
+function say(t){$("status").textContent=t}
 
 async function signup(){
- const email=el("email").value.trim();
- const password=el("password").value;
- const username=el("username").value.trim().toLowerCase();
-
- if(!email||!password||!username){
-  say("Please enter email, password and username.");
-  return;
- }
- if(!/^[a-z0-9_]{3,20}$/.test(username)){
-  say("Username must be 3-20 characters: letters, numbers or underscore.");
-  return;
- }
-
+ const email=$("email").value.trim();
+ const password=$("password").value;
+ const username=$("username").value.trim().toLowerCase();
+ if(!email||!password||!username)return say("Enter all signup details.");
  const {data,error}=await db.auth.signUp({
   email,password,
   options:{
-   data:{username:username},
-   emailRedirectTo:SITE_URL
+   data:{username},
+   emailRedirectTo:"https://awaisxaikhh-source.github.io/FTW-Forex-Trading-World/"
   }
  });
- if(error){say(error.message);return;}
- say("Account created. Check your email and verify your account.");
+ if(error)return say(error.message);
+ say("Signup submitted. Check your email for verification.");
 }
 
 async function login(){
- const email=el("email").value.trim();
- const password=el("password").value;
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){say(error.message);return;}
- currentUser=data.user;
- await startApp();
+ const {data,error}=await db.auth.signInWithPassword({
+  email:$("email").value.trim(),
+  password:$("password").value
+ });
+ if(error)return say(error.message);
+ me=data.user;
+ await start();
+}
+
+async function start(){
+ $("auth").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("bottomNav").classList.remove("hidden");
+ say("Welcome to FTW!");
+ await loadProfile();
+ await loadFeed();
+ show("home");
 }
 
 async function logout(){
  await db.auth.signOut();
- currentUser=null;
- el("app").classList.add("hidden");
- el("auth").classList.remove("hidden");
- say("Logged out successfully.");
+ me=null;
+ $("app").classList.add("hidden");
+ $("bottomNav").classList.add("hidden");
+ $("auth").classList.remove("hidden");
+ say("Logged out.");
 }
 
-async function startApp(){
- el("auth").classList.add("hidden");
- el("app").classList.remove("hidden");
- say("Welcome to FTW!");
- await loadProfile();
- await loadPosts();
- page("feed");
-}
-
-function page(name){
- document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
- el(name).classList.remove("hidden");
- if(name==="feed")loadPosts();
- if(name==="profile")loadProfile();
+function show(id,btn){
+ document.querySelectorAll(".screen").forEach(x=>x.classList.add("hidden"));
+ $(id).classList.remove("hidden");
+ document.querySelectorAll("#bottomNav button").forEach(x=>x.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ if(id==="home")loadFeed();
+ if(id==="profile")loadProfile();
 }
 
 async function loadProfile(){
- if(!currentUser)return;
+ if(!me)return;
  const {data,error}=await db.from("profiles")
-  .select("*").eq("id",currentUser.id).maybeSingle();
- if(error){say(error.message);return;}
+  .select("*").eq("id",me.id).maybeSingle();
+ if(error)return say(error.message);
  if(data){
-  el("myUsername").value=data.username||"";
-  el("fullName").value=data.full_name||"";
-  el("bio").value=data.bio||"";
+  $("myUsername").value=data.username||"";
+  $("myName").value=data.full_name||"";
+  $("myBio").value=data.bio||"";
  }
 }
 
 async function saveProfile(){
- const username=el("myUsername").value.trim().toLowerCase();
- const full_name=el("fullName").value.trim();
- const bio=el("bio").value.trim();
- if(!username){say("Username is required.");return;}
-
+ const username=$("myUsername").value.trim().toLowerCase();
+ if(!username)return say("Username is required.");
  const {error}=await db.from("profiles").upsert({
-  id:currentUser.id,username,full_name,bio
+  id:me.id,username,
+  full_name:$("myName").value.trim(),
+  bio:$("myBio").value.trim()
  });
- say(error?error.message:"Profile saved!");
+ say(error?error.message:"Profile saved.");
 }
 
 async function createPost(){
- const content=el("content").value.trim();
- const category=el("category").value;
- if(!content){say("Write something before publishing.");return;}
-
+ const content=$("content").value.trim();
+ if(!content)return say("Write a post first.");
  const {error}=await db.from("posts").insert({
-  user_id:currentUser.id,content,category
+  user_id:me.id,category:$("category").value,content
  });
- if(error){say(error.message);return;}
-
- el("content").value="";
+ if(error)return say(error.message);
+ $("content").value="";
  say("Post published!");
- page("feed");
+ show("home");
+ await loadFeed();
 }
 
-async function loadPosts(){
- const box=el("posts");
- box.textContent="Loading posts...";
+async function loadFeed(){
+ const feed=$("feed");
+ feed.textContent="Loading...";
  const {data,error}=await db.from("posts")
   .select("*").order("created_at",{ascending:false}).limit(50);
-
- if(error){box.textContent=error.message;return;}
- box.innerHTML="";
- if(!data.length){box.textContent="No posts yet. Be the first to publish!";return;}
-
- for(const post of data){
-  const {data:profile}=await db.from("profiles")
-   .select("username,full_name").eq("id",post.user_id).maybeSingle();
-
-  const {count:likes}=await db.from("likes")
-   .select("*",{count:"exact",head:true}).eq("post_id",post.id);
-
-  const {count:comments}=await db.from("comments")
-   .select("*",{count:"exact",head:true}).eq("post_id",post.id);
-
+ if(error){feed.textContent=error.message;return}
+ feed.innerHTML="";
+ if(!data.length){feed.textContent="No posts yet. Be the first to post!";return}
+ for(const p of data){
+  const {data:u}=await db.from("profiles").select("username,full_name").eq("id",p.user_id).maybeSingle();
+  const {count:likes}=await db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id);
+  const {count:comments}=await db.from("comments").select("*",{count:"exact",head:true}).eq("post_id",p.id);
   const card=document.createElement("article");
   card.className="post";
-
+  const head=document.createElement("div");
+  head.className="posthead";
   const author=document.createElement("strong");
   author.className="gold";
-  author.textContent=profile?.full_name||profile?.username||"FTW Trader";
-
-  const category=document.createElement("div");
+  author.textContent=u?.full_name||u?.username||"FTW Trader";
+  const category=document.createElement("span");
   category.className="muted";
-  category.textContent=post.category||"General";
-
+  category.textContent=p.category||"General";
+  head.append(author,category);
   const body=document.createElement("p");
-  body.textContent=post.content;
-
+  body.textContent=p.content;
   const date=document.createElement("small");
   date.className="muted";
-  date.textContent=new Date(post.created_at).toLocaleString();
-
+  date.textContent=new Date(p.created_at).toLocaleString();
   const actions=document.createElement("div");
   actions.className="actions";
-
   const like=document.createElement("button");
   like.textContent="♥ Like ("+(likes||0)+")";
-  like.onclick=()=>toggleLike(post.id);
-
+  like.onclick=()=>toggleLike(p.id);
   const comment=document.createElement("button");
   comment.className="secondary";
   comment.textContent="Comment ("+(comments||0)+")";
-  comment.onclick=()=>addComment(post.id);
-
+  comment.onclick=()=>addComment(p.id);
   actions.append(like,comment);
-  card.append(author,category,body,actions,date);
-  box.append(card);
+  card.append(head,body,actions,date);
+  feed.append(card);
  }
 }
 
 async function toggleLike(postId){
- const {data,error}=await db.from("likes")
-  .select("id").eq("post_id",postId).eq("user_id",currentUser.id);
- if(error){say(error.message);return;}
-
+ const {data,error}=await db.from("likes").select("id")
+  .eq("post_id",postId).eq("user_id",me.id);
+ if(error)return say(error.message);
  if(data.length){
-  const result=await db.from("likes").delete()
-   .eq("post_id",postId).eq("user_id",currentUser.id);
-  if(result.error){say(result.error.message);return;}
+  const r=await db.from("likes").delete().eq("post_id",postId).eq("user_id",me.id);
+  if(r.error)return say(r.error.message);
  }else{
-  const result=await db.from("likes").insert({
-   post_id:postId,user_id:currentUser.id
-  });
-  if(result.error){say(result.error.message);return;}
+  const r=await db.from("likes").insert({post_id:postId,user_id:me.id});
+  if(r.error)return say(r.error.message);
  }
- await loadPosts();
+ loadFeed();
 }
 
 async function addComment(postId){
  const content=prompt("Write your comment:");
  if(!content||!content.trim())return;
-
  const {error}=await db.from("comments").insert({
-  post_id:postId,user_id:currentUser.id,content:content.trim()
+  post_id:postId,user_id:me.id,content:content.trim()
  });
- if(error){say(error.message);return;}
- say("Comment published!");
- await loadPosts();
+ if(error)return say(error.message);
+ say("Comment added.");
+ loadFeed();
 }
 
-async function searchUsers(){
- const term=el("searchName").value.trim();
- const box=el("users");
+async function searchTraders(){
+ const term=$("searchTerm").value.trim();
+ const box=$("results");
  box.textContent="Searching...";
- const {data,error}=await db.from("profiles")
-  .select("id,username,full_name,bio")
-  .ilike("username","%"+term+"%").limit(30);
-
- if(error){box.textContent=error.message;return;}
+ const {data,error}=await db.from("profiles").select("id,username,full_name,bio").ilike("username","%"+term+"%").limit(30);
+ if(error){box.textContent=error.message;return}
  box.innerHTML="";
- for(const user of data){
-  if(user.id===currentUser.id)continue;
+ for(const u of data){
+  if(u.id===me.id)continue;
   const row=document.createElement("div");
   row.className="user";
   const name=document.createElement("strong");
-  name.textContent=user.full_name||user.username||"Trader";
+  name.textContent=u.full_name||u.username||"Trader";
   const bio=document.createElement("p");
   bio.className="muted";
-  bio.textContent=user.bio||"FTW Trader";
-  const follow=document.createElement("button");
-  follow.textContent="Follow";
-  follow.onclick=()=>followUser(user.id,follow);
-  row.append(name,bio,follow);
+  bio.textContent=u.bio||"FTW Trader";
+  const button=document.createElement("button");
+  button.textContent="Follow";
+  button.onclick=async()=>{
+   const {error}=await db.from("follows").insert({follower_id:me.id,following_id:u.id});
+   if(error)return say(error.message);
+   button.textContent="Following";
+   button.disabled=true;
+   say("Following trader!");
+  };
+  row.append(name,bio,button);
   box.append(row);
  }
  if(!box.children.length)box.textContent="No traders found.";
 }
 
-async function followUser(userId,button){
- const {error}=await db.from("follows").insert({
-  follower_id:currentUser.id,following_id:userId
- });
- if(error){say(error.message);return;}
- button.textContent="Following";
- button.disabled=true;
- say("Trader followed!");
-}
-
-async function sendMessage(){
- say("Messaging needs the messages table and its Supabase security policies. We will configure those in the SQL step.");
-}
-
 db.auth.getSession().then(({data,error})=>{
- if(error){say(error.message);return;}
- if(data.session){
-  currentUser=data.session.user;
-  startApp();
- }
+ if(error)return say(error.message);
+ if(data.session){me=data.session.user;start()}
 });
-
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"){
-  currentUser=null;
-  el("app").classList.add("hidden");
-  el("auth").classList.remove("hidden");
+  me=null;
+  $("app").classList.add("hidden");
+  $("bottomNav").classList.add("hidden");
+  $("auth").classList.remove("hidden");
  }
 });
 </script>
 </body>
 </html>
-
