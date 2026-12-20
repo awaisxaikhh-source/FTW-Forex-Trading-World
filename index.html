@@ -390,19 +390,6 @@ async function followUser(userId,isFollowing){
  await searchUsers();
  status(isFollowing?"Unfollowed successfully!":"Following successfully!");
 }
-
-
-}
-
-async function followUser(userId){
- const {error}=await db.from("follows").insert({
-  follower_id:currentUser.id,following_id:userId
- });
- if(error){
-  status(error.code==="23505"?"Already following this trader.":error.message);
- }else status("Following trader!");
-}
-
 async function loadMyPosts(){
  const box=document.getElementById("myPosts");
  const {data,error}=await db.from("posts").select("*")
