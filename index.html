@@ -216,89 +216,107 @@ function showPage(page){
   loadMyPosts();
  
 }
-}
-
 async function loadProfile(){
- const {data,error}=await db.from("profiles")
-  .select("*").eq("id",currentUser.id).maybeSingle();
+const {data,error}=await db.from("profiles")
+.select("*").eq("id",currentUser.id).maybeSingle();
 
- if(error){
-  status("Profile error: "+error.message);
-  return;
- }
-
- document.getElementById("myUsername").value=data?.username||"";
- document.getElementById("myBio").value=data?.bio||"";
-
- document.getElementById("myAvatar").src=
-  data?.avatar_url||"https://placehold.co/120x120?text=FTW";
-
- const {count:followers}=await db.from("follows")
-  .select("*",{count:"exact",head:true})
-  .eq("following_id",currentUser.id);
-
- const {count:following}=await db.from("follows")
-  .select("*",{count:"exact",head:true})
-  .eq("follower_id",currentUser.id);
-
- document.getElementById("myFollowStats").innerText=
-  "Followers: "+(followers||0)+" | Following: "+(following||0);
+if(error){
+status("Profile error: "+error.message);
+return;
 }
+
+document.getElementById("myUsername").value=data?.username||"";
+document.getElementById("myBio").value=data?.bio||"";
+
+document.getElementById("myAvatar").src=
+data?.avatar_url||"https://placehold.co/120x120?text=FTW";
+
+const {count:followers}=await db.from("follows")
+.select("*",{count:"exact",head:true})
+.eq("following_id",currentUser.id);
+
+const {count:following}=await db.from("follows")
+.select("*",{count:"exact",head:true})
+.eq("follower_id",currentUser.id);
+
+document.getElementById("myFollowStats").innerText=
+"Followers: "+(followers||0)+" | Following: "+(following||0);
+}
+
 
 async function saveProfile(){
- if(!currentUser)return;
-
- const username=document.getElementById("myUsername").value.trim()
-  ||document.getElementById("username").value.trim();
-
- const bio=document.getElementById("myBio").value.trim();
- const file=document.getElementById("avatarFile").files[0];
-
- if(!username){
-  alert("Enter a username.");
-  return;
- }
-
- let avatar_url=null;
-
- if(file){
-  if(file.size>5*1024*1024){
-   alert("Image must be under 5 MB.");
+ try {
+  if(!currentUser){
+   alert("Please login first.");
    return;
   }
 
-  const ext=file.name.split(".").pop();
-  const path=currentUser.id+"/avatar_"+Date.now()+"."+ext;
+  const username=document.getElementById("myUsername").value.trim()
+   ||document.getElementById("username").value.trim();
 
-  const {error:uploadError}=await db.storage
-   .from("ftw-media").upload(path,file,{upsert:true});
+  const bio=document.getElementById("myBio").value.trim();
+  const file=document.getElementById("avatarFile").files[0];
 
-  if(uploadError){
-   status("Image upload error: "+uploadError.message);
+  if(!username){
+   alert("Please enter your username.");
    return;
   }
 
-  const {data:urlData}=db.storage
-   .from("ftw-media").getPublicUrl(path);
+  let avatar_url=null;
 
-  avatar_url=urlData.publicUrl;
+  if(file){
+   if(file.size>5*1024*1024){
+    alert("Image must be under 5 MB.");
+    return;
+   }
+
+   const ext=file.name.split(".").pop().toLowerCase();
+   const path=currentUser.id+"/avatar_"+Date.now()+"."+ext;
+
+   const {error:uploadError}=await db.storage
+    .from("ftw-media")
+    .upload(path,file,{upsert:true});
+
+   if(uploadError){
+    alert("Photo upload failed: "+uploadError.message);
+    return;
+   }
+
+   const {data:urlData}=db.storage
+    .from("ftw-media")
+    .getPublicUrl(path);
+
+   avatar_url=urlData.publicUrl;
+  }
+
+  const profileData={
+   id:currentUser.id,
+   username:username,
+   bio:bio
+  };
+
+  if(avatar_url){
+   profileData.avatar_url=avatar_url;
+  }
+
+  const {error}=await db.from("profiles")
+   .upsert(profileData,{onConflict:"id"});
+
+  if(error){
+   alert("Profile save failed: "+error.message);
+   return;
+  }
+
+  await loadProfile();
+
+  document.getElementById("avatarFile").value="";
+
+  alert("Your FTW profile has been saved successfully!");
+
+ } catch(err){
+  alert("Something went wrong: "+err.message);
  }
-
- const profileData={id:currentUser.id,username,bio};
-
- if(avatar_url)profileData.avatar_url=avatar_url;
-
- const {error}=await db.from("profiles").upsert(profileData);
-
- if(error){
-  status("Profile error: "+error.message);
-  return;
- }
-
- status("Profile saved successfully.");
- loadProfile();
 }
-
 
 async function createPost(){
  const content=document.getElementById("postText").value.trim();
