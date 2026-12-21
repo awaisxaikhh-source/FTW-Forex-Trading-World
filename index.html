@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#090909">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+ <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FTW - Forex Trading World</title>
@@ -77,9 +81,12 @@ nav button{flex:1;min-width:65px}
   <h2>My Profile</h2>
 
   <div style="text-align:center">
-    <img id="myAvatar"
-      src="https://placehold.co/120x120?text=FTW"
-      style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:2px solid #c5a044">
+   <img id="myAvatar"
+ src="https://placehold.co/120x120?text=FTW"
+ onclick="document.getElementById('avatarFile').click()"
+ style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:2px solid #c5a044;cursor:pointer">
+
+<p style="color:#c5a044">📷 Tap to change profile picture</p>
 
     <br><br>
     <input type="file" id="avatarFile" accept="image/*">
@@ -538,7 +545,8 @@ async function searchUsers(){
    </div>`;
  }).join("");
 }
- async function openPublicProfile(userId){
+
+async function openPublicProfile(userId){
  const {data:user,error}=await db.from("profiles")
   .select("*").eq("id",userId).maybeSingle();
 
@@ -584,17 +592,41 @@ async function searchUsers(){
  btn.innerText=isFollowing?"Unfollow":"Follow";
  btn.onclick=()=>followPublicUser(userId,isFollowing);
 
- document.getElementById("publicPosts").innerHTML=
-  (posts||[]).map(p=>`
+ let html="";
+
+ for(const p of (posts||[])){
+  const [likes,comments,views]=await Promise.all([
+   db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+   db.from("comments").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+   db.from("post_views").select("*",{count:"exact",head:true}).eq("post_id",p.id)
+  ]);
+
+  html+=`
    <div class="post">
     <p>${escapeHTML(p.content||"")}</p>
-    ${p.image_url?`<img src="${escapeHTML(p.image_url)}" style="width:100%;border-radius:10px">`:""}
+
+    ${p.image_url?`
+     <img src="${escapeHTML(p.image_url)}"
+      style="width:100%;border-radius:10px">
+    `:""}
+
+    <p>
+     ❤️ ${likes.count??0} Likes |
+     💬 ${comments.count??0} Comments |
+     👁️ ${views.count??0} Views
+    </p>
+
     <small>${new Date(p.created_at).toLocaleString()}</small>
    </div>
-  `).join("")||"No public posts yet.";
+  `;
+ }
+
+ document.getElementById("publicPosts").innerHTML=
+  html||"No public posts yet.";
 
  showPage("publicProfile");
 }
+
 
 async function followPublicUser(userId,isFollowing){
  if(userId===currentUser.id)return;
@@ -619,6 +651,7 @@ async function followPublicUser(userId,isFollowing){
 
  await openPublicProfile(userId);
 }
+
 async function loadMyPosts(){
  const box=document.getElementById("myPosts");
 
@@ -632,16 +665,45 @@ async function loadMyPosts(){
   return;
  }
 
- box.innerHTML=(posts||[]).map(p=>`
-  <div class="post" style="display:inline-block;width:31%;margin:1%;vertical-align:top">
-   ${p.image_url
-    ? `<img src="${escapeHTML(p.image_url)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px">`
-    : `<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#222;padding:8px;overflow:hidden">${escapeHTML(p.content||"")}</div>`
-   }
-   <small>${new Date(p.created_at).toLocaleDateString()}</small>
-  </div>
- `).join("")||"You have not posted yet.";
+ if(!posts || posts.length===0){
+  box.textContent="You have not posted yet.";
+  return;
+ }
+
+ let html="";
+
+ for(const p of posts){
+
+  const [likes,comments,views]=await Promise.all([
+   db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+   db.from("comments").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+   db.from("post_views").select("*",{count:"exact",head:true}).eq("post_id",p.id)
+  ]);
+
+  html+=`
+   <div class="post" style="margin:12px 0;padding:12px;border-bottom:1px solid #444">
+
+    ${p.content ? `<p>${escapeHTML(p.content)}</p>` : ""}
+
+    ${p.image_url ? `
+     <img src="${escapeHTML(p.image_url)}"
+      style="width:100%;max-height:300px;object-fit:contain;border-radius:10px">
+    ` : ""}
+
+    <p>
+     ❤️ ${likes.count??0} Likes |
+     💬 ${comments.count??0} Comments |
+     👁️ ${views.count??0} Views
+    </p>
+
+    <small>${new Date(p.created_at).toLocaleString()}</small>
+   </div>
+  `;
+ }
+
+ box.innerHTML=html;
 }
+
 
 db.auth.getSession().then(async({data,error})=>{
  if(error){status(error.message);return;}
