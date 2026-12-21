@@ -119,13 +119,7 @@ nav button{flex:1;min-width:65px}
   <h3>Public Posts</h3>
   <div id="publicPosts"></div>
  </section>
-  <h2>My Profile</h2>
-  <input id="myUsername" placeholder="Username">
-  <textarea id="myBio" placeholder="Your bio"></textarea>
-  <button onclick="saveProfile()">Save Profile</button>
-  <h3>My Posts</h3>
-  <div id="myPosts"></div>
- </section>
+  
 </section>
 </main>
 
@@ -214,7 +208,7 @@ function showPage(page){
  if(page==="profile"){
   loadProfile();
   loadMyPosts();
- 
+ }
 }
 async function loadProfile(){
 const {data,error}=await db.from("profiles")
