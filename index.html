@@ -75,6 +75,44 @@ nav button{flex:1;min-width:65px}
 
  <section id="profile" class="card hidden">
   <h2>My Profile</h2>
+
+  <div style="text-align:center">
+    <img id="myAvatar"
+      src="https://placehold.co/120x120?text=FTW"
+      style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:2px solid #c5a044">
+
+    <br><br>
+    <input type="file" id="avatarFile" accept="image/*">
+    <input id="myUsername" placeholder="Username">
+    <textarea id="myBio" placeholder="Your bio"></textarea>
+    <button onclick="saveProfile()">Save Profile</button>
+
+    <p id="myFollowStats">Followers: 0 | Following: 0</p>
+  </div>
+
+  <h3>My Posts</h3>
+  <div id="myPosts"></div>
+ </section> <section id="publicProfile" class="card hidden">
+  <button class="secondary" onclick="showPage('home')">← Back</button>
+
+  <div style="text-align:center">
+    <img id="publicAvatar"
+      src="https://placehold.co/120x120?text=FTW"
+      style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:2px solid #c5a044">
+
+    <h2 id="publicUsername">@Trader</h2>
+    <p id="publicBio"></p>
+    <p id="publicStats">Posts: 0</p>
+
+    <button id="publicFollowButton">Follow</button>
+
+    <p id="publicFollowStats">Followers: 0 | Following: 0</p>
+  </div>
+
+  <h3>Public Posts</h3>
+  <div id="publicPosts"></div>
+ </section>
+  <h2>My Profile</h2>
   <input id="myUsername" placeholder="Username">
   <textarea id="myBio" placeholder="Your bio"></textarea>
   <button onclick="saveProfile()">Save Profile</button>
@@ -161,36 +199,96 @@ async function startApp(){
 }
 
 function showPage(page){
- ["home","explore","create","profile"].forEach(p=>{
+ ["home","explore","create","profile","publicProfile"].forEach(p=>{
   document.getElementById(p).classList.toggle("hidden",p!==page);
  });
+
  if(page==="home")loadFeed();
- if(page==="profile")loadMyPosts();
+ if(page==="profile"){
+  loadProfile();
+  loadMyPosts();
+ 
 }
 
 async function loadProfile(){
  const {data,error}=await db.from("profiles")
   .select("*").eq("id",currentUser.id).maybeSingle();
 
- if(error){status("Profile error: "+error.message);return;}
+ if(error){
+  status("Profile error: "+error.message);
+  return;
+ }
 
  document.getElementById("myUsername").value=data?.username||"";
  document.getElementById("myBio").value=data?.bio||"";
+
+ document.getElementById("myAvatar").src=
+  data?.avatar_url||"https://placehold.co/120x120?text=FTW";
+
+ const {count:followers}=await db.from("follows")
+  .select("*",{count:"exact",head:true})
+  .eq("following_id",currentUser.id);
+
+ const {count:following}=await db.from("follows")
+  .select("*",{count:"exact",head:true})
+  .eq("follower_id",currentUser.id);
+
+ document.getElementById("myFollowStats").innerText=
+  "Followers: "+(followers||0)+" | Following: "+(following||0);
 }
 
 async function saveProfile(){
  if(!currentUser)return;
+
  const username=document.getElementById("myUsername").value.trim()
   ||document.getElementById("username").value.trim();
+
  const bio=document.getElementById("myBio").value.trim();
+ const file=document.getElementById("avatarFile").files[0];
 
- if(!username){alert("Enter a username.");return;}
+ if(!username){
+  alert("Enter a username.");
+  return;
+ }
 
- const {error}=await db.from("profiles").upsert({
-  id:currentUser.id,username,bio
- });
- if(error){status("Profile error: "+error.message);return;}
- status("Profile saved.");
+ let avatar_url=null;
+
+ if(file){
+  if(file.size>5*1024*1024){
+   alert("Image must be under 5 MB.");
+   return;
+  }
+
+  const ext=file.name.split(".").pop();
+  const path=currentUser.id+"/avatar_"+Date.now()+"."+ext;
+
+  const {error:uploadError}=await db.storage
+   .from("ftw-media").upload(path,file,{upsert:true});
+
+  if(uploadError){
+   status("Image upload error: "+uploadError.message);
+   return;
+  }
+
+  const {data:urlData}=db.storage
+   .from("ftw-media").getPublicUrl(path);
+
+  avatar_url=urlData.publicUrl;
+ }
+
+ const profileData={id:currentUser.id,username,bio};
+
+ if(avatar_url)profileData.avatar_url=avatar_url;
+
+ const {error}=await db.from("profiles").upsert(profileData);
+
+ if(error){
+  status("Profile error: "+error.message);
+  return;
+ }
+
+ status("Profile saved successfully.");
+ loadProfile();
 }
 
 
@@ -245,7 +343,7 @@ async function createPost(){
  showPage("home");
 }
 
-async function loadFeed(){
+ async function loadFeed(){
  const feed=document.getElementById("feed");
  feed.textContent="Loading posts...";
 
@@ -253,9 +351,11 @@ async function loadFeed(){
   .select("*").order("created_at",{ascending:false}).limit(50);
 
  if(error){feed.textContent="Feed error: "+error.message;return;}
- if(!posts?.length){feed.textContent="No posts yet. Be the first to post!";return;}
+ if(!posts?.length){feed.textContent="No posts yet.";return;}
 
  const ids=[...new Set(posts.map(p=>p.user_id))];
+ const postIds=posts.map(p=>p.id);
+
  const {data:profiles}=await db.from("profiles")
   .select("id,username").in("id",ids);
 
@@ -263,26 +363,69 @@ async function loadFeed(){
  (profiles||[]).forEach(p=>names[p.id]=p.username);
 
  const {data:likes}=await db.from("likes")
-  .select("post_id,user_id").eq("user_id",currentUser.id);
+  .select("post_id,user_id").in("post_id",postIds);
 
- const liked=new Set((likes||[]).map(x=>x.post_id));
+ const {data:comments}=await db.from("comments")
+  .select("post_id").in("post_id",postIds);
 
+ const liked=new Set((likes||[])
+  .filter(x=>x.user_id===currentUser.id)
+  .map(x=>x.post_id));
+
+ const likeCounts={};
+ const commentCounts={};
+
+ (likes||[]).forEach(x=>{
+  likeCounts[x.post_id]=(likeCounts[x.post_id]||0)+1;
+ });
+
+ (comments||[]).forEach(x=>{
+  commentCounts[x.post_id]=(commentCounts[x.post_id]||0)+1;
+ });
+  await Promise.all(posts.map(p=>recordPostView(p.id)));
+ const {data:views}=await db.from("post_views")
+  .select("post_id").in("post_id",postIds);
+
+ const viewCounts={};
+ (views||[]).forEach(x=>{
+  viewCounts[x.post_id]=(viewCounts[x.post_id]||0)+1;
+ });
  feed.innerHTML=posts.map(p=>`
  <div class="post">
-  <strong>@${escapeHTML(names[p.user_id]||"Trader")}</strong>
-  <p>${escapeHTML(p.content)}</p>
-${p.image_url ? (
- /\.(mp4|webm|ogg)(\?|$)/i.test(p.image_url)
- ? `<video src="${escapeHTML(p.image_url)}" controls style="width:100%;border-radius:10px"></video>`
- : `<img src="${escapeHTML(p.image_url)}" style="width:100%;border-radius:10px">`
-) : ""}
+  <strong>
+   <a href="#" onclick="openPublicProfile('${p.user_id}');return false;"
+    style="color:#d8b44e;text-decoration:none">
+    @${escapeHTML(names[p.user_id]||"Trader")}
+   </a>
+  </strong>
+
+  <p>${escapeHTML(p.content||"")}</p>
+
+  <small>${p.created_at?new Date(p.created_at).toLocaleString():""}</small>
+
+  ${p.image_url ? (
+   /\.(mp4|webm|ogg)(\?|$)/i.test(p.image_url)
+   ? `<video src="${escapeHTML(p.image_url)}" controls style="width:100%;border-radius:10px"></video>`
+   : `<img src="${escapeHTML(p.image_url)}" style="width:100%;border-radius:10px">`
+  ) : ""}
+
+  <p>
+  ❤️ ${likeCounts[p.id]||0} Likes
+| 💬 ${commentCounts[p.id]||0} Comments
+| 👁️ ${viewCounts[p.id]||0} Views
+  </p>
+
   <button onclick="toggleLike('${p.id}',${liked.has(p.id)})">
    ${liked.has(p.id)?"Unlike":"Like"}
   </button>
-  <button class="secondary" onclick="loadComments('${p.id}')">Comments</button>
+
+  <button class="secondary" onclick="loadComments('${p.id}')">
+   Comments
+  </button>
+
   <div id="comments-${p.id}"></div>
  </div>`).join("");
-}
+ }
 
 async function toggleLike(postId,isLiked){
  let result;
@@ -297,6 +440,24 @@ async function toggleLike(postId,isLiked){
  if(result.error){status("Like error: "+result.error.message);return;}
  await loadFeed();
 }
+ async function recordPostView(postId){
+ if(!currentUser)return;
+
+ const {data:existing}=await db.from("post_views")
+  .select("id")
+  .eq("post_id",postId)
+  .eq("user_id",currentUser.id)
+  .maybeSingle();
+
+ if(!existing){
+  const {error}=await db.from("post_views").insert({
+   post_id:postId,
+   user_id:currentUser.id
+  });
+
+  if(error)console.log("View error:",error.message);
+ }
+ }
 
 async function loadComments(postId){
  const target=document.getElementById("comments-"+postId);
@@ -337,7 +498,7 @@ async function searchUsers(){
  if(!term){box.innerHTML="";return;}
 
  const {data:profiles,error}=await db.from("profiles")
-  .select("id,username,bio")
+  .select("id,username,bio,avatar_url")
   .ilike("username","%"+term+"%")
   .limit(20);
 
@@ -346,20 +507,29 @@ async function searchUsers(){
  const others=(profiles||[]).filter(p=>p.id!==currentUser.id);
  if(!others.length){box.textContent="No traders found.";return;}
 
- const {data:follows,error:followError}=await db.from("follows")
+ const {data:follows}=await db.from("follows")
   .select("following_id")
   .eq("follower_id",currentUser.id);
-
- if(followError){box.textContent=followError.message;return;}
 
  const following=new Set((follows||[]).map(f=>f.following_id));
 
  box.innerHTML=others.map(p=>{
   const isFollowing=following.has(p.id);
+
   return `
    <div class="post">
-    <b>@${escapeHTML(p.username)}</b>
-    <p class="small">${escapeHTML(p.bio||"FTW Trader")}</p>
+    <img src="${escapeHTML(p.avatar_url||"https://placehold.co/60x60?text=FTW")}"
+     style="width:55px;height:55px;border-radius:50%;object-fit:cover">
+
+    <h3>
+     <a href="#" onclick="openPublicProfile('${p.id}');return false;"
+      style="color:#d8b44e;text-decoration:none">
+      @${escapeHTML(p.username||"Trader")}
+     </a>
+    </h3>
+
+    <p>${escapeHTML(p.bio||"FTW Trader")}</p>
+
     <button class="${isFollowing?"secondary":""}"
      onclick="followUser('${p.id}',${isFollowing})">
      ${isFollowing?"Following":"Follow"}
@@ -367,8 +537,67 @@ async function searchUsers(){
    </div>`;
  }).join("");
 }
+ async function openPublicProfile(userId){
+ const {data:user,error}=await db.from("profiles")
+  .select("*").eq("id",userId).maybeSingle();
 
-async function followUser(userId,isFollowing){
+ if(error||!user){
+  status("Profile not found.");
+  return;
+ }
+
+ document.getElementById("publicAvatar").src=
+  user.avatar_url||"https://placehold.co/120x120?text=FTW";
+
+ document.getElementById("publicUsername").innerText=
+  "@"+(user.username||"Trader");
+
+ document.getElementById("publicBio").innerText=user.bio||"";
+
+ const {count:followers}=await db.from("follows")
+  .select("*",{count:"exact",head:true})
+  .eq("following_id",userId);
+
+ const {count:following}=await db.from("follows")
+  .select("*",{count:"exact",head:true})
+  .eq("follower_id",userId);
+
+ const {data:posts}=await db.from("posts")
+  .select("*").eq("user_id",userId)
+  .order("created_at",{ascending:false});
+
+ document.getElementById("publicStats").innerText=
+  "Posts: "+(posts?.length||0);
+
+ document.getElementById("publicFollowStats").innerText=
+  "Followers: "+(followers||0)+" | Following: "+(following||0);
+
+ const {data:existing}=await db.from("follows")
+  .select("following_id")
+  .eq("follower_id",currentUser.id)
+  .eq("following_id",userId);
+
+ const isFollowing=!!existing?.length;
+ const btn=document.getElementById("publicFollowButton");
+
+ btn.innerText=isFollowing?"Unfollow":"Follow";
+ btn.onclick=()=>followPublicUser(userId,isFollowing);
+
+ document.getElementById("publicPosts").innerHTML=
+  (posts||[]).map(p=>`
+   <div class="post">
+    <p>${escapeHTML(p.content||"")}</p>
+    ${p.image_url?`<img src="${escapeHTML(p.image_url)}" style="width:100%;border-radius:10px">`:""}
+    <small>${new Date(p.created_at).toLocaleString()}</small>
+   </div>
+  `).join("")||"No public posts yet.";
+
+ showPage("publicProfile");
+}
+
+async function followPublicUser(userId,isFollowing){
+ if(userId===currentUser.id)return;
+
  let result;
 
  if(isFollowing){
@@ -387,17 +616,31 @@ async function followUser(userId,isFollowing){
   return;
  }
 
- await searchUsers();
- status(isFollowing?"Unfollowed successfully!":"Following successfully!");
+ await openPublicProfile(userId);
 }
+as
 async function loadMyPosts(){
  const box=document.getElementById("myPosts");
- const {data,error}=await db.from("posts").select("*")
-  .eq("user_id",currentUser.id).order("created_at",{ascending:false});
- if(error){box.textContent=error.message;return;}
- box.innerHTML=(data||[]).map(p=>
-  `<div class="post">${escapeHTML(p.content)}</div>`
- ).join("")||"You have not posted yet.";
+
+ const {data:posts,error}=await db.from("posts")
+  .select("*")
+  .eq("user_id",currentUser.id)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  box.textContent=error.message;
+  return;
+ }
+
+ box.innerHTML=(posts||[]).map(p=>`
+  <div class="post" style="display:inline-block;width:31%;margin:1%;vertical-align:top">
+   ${p.image_url
+    ? `<img src="${escapeHTML(p.image_url)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px">`
+    : `<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#222;padding:8px;overflow:hidden">${escapeHTML(p.content||"")}</div>`
+   }
+   <small>${new Date(p.created_at).toLocaleDateString()}</small>
+  </div>
+ `).join("")||"You have not posted yet.";
 }
 
 db.auth.getSession().then(async({data,error})=>{
