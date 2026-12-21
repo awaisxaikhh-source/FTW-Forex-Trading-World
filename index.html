@@ -48,7 +48,25 @@ nav button{
  font-size:12px;
  border-radius:10px;
 }
+.nav-profile{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+}
 
+.nav-profile img{
+ width:27px;
+ height:27px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid #c5a044;
+}
+
+.nav-profile span{
+ font-size:11px;
+ color:#eee;
+}
 nav button:active{
  background:#c5a044;
  color:#090909;
@@ -99,9 +117,11 @@ main{
     ➕<br>Post
   </button>
 
-  <button onclick="showPage('profile')">
-    👤<br>Profile
-  </button>
+  <button onclick="showPage('profile')" class="nav-profile">
+  <img id="navAvatar"
+   src="https://placehold.co/40x40?text=FTW">
+  <span id="navUsername">Profile</span>
+  </button> 
  </nav>
 
  <section id="home" class="card">
@@ -272,6 +292,11 @@ document.getElementById("myBio").value=data?.bio||"";
 
 document.getElementById("myAvatar").src=
 data?.avatar_url||"https://placehold.co/120x120?text=FTW";
+ document.getElementById("navAvatar").src=
+data?.avatar_url||"https://placehold.co/40x40?text=FTW";
+
+document.getElementById("navUsername").innerText=
+data?.username||"Profile"; 
 
 const {count:followers}=await db.from("follows")
 .select("*",{count:"exact",head:true})
@@ -425,10 +450,15 @@ async function createPost(){
  const postIds=posts.map(p=>p.id);
 
  const {data:profiles}=await db.from("profiles")
-  .select("id,username").in("id",ids);
+  .select("id,username,avatar_url").in("id",ids);
 
  const names={};
- (profiles||[]).forEach(p=>names[p.id]=p.username);
+const avatars={};
+
+(profiles||[]).forEach(p=>{
+ names[p.id]=p.username;
+ avatars[p.id]=p.avatar_url;
+});
 
  const {data:likes}=await db.from("likes")
   .select("post_id,user_id").in("post_id",postIds);
@@ -460,12 +490,21 @@ async function createPost(){
  });
  feed.innerHTML=posts.map(p=>`
  <div class="post">
-  <strong>
-   <a href="#" onclick="openPublicProfile('${p.user_id}');return false;"
-    style="color:#d8b44e;text-decoration:none">
-    @${escapeHTML(names[p.user_id]||"Trader")}
-   </a>
-  </strong>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+
+ <img
+  src="${escapeHTML(avatars[p.user_id]||'https://placehold.co/45x45?text=FTW')}"
+  onclick="openPublicProfile('${p.user_id}')"
+  style="width:45px;height:45px;border-radius:50%;object-fit:cover;border:2px solid #c5a044;cursor:pointer">
+
+ <strong>
+  <a href="#" onclick="openPublicProfile('${p.user_id}');return false;"
+   style="color:#d8b44e;text-decoration:none">
+   @${escapeHTML(names[p.user_id]||"Trader")}
+  </a>
+ </strong>
+
+</div>
 
   <p>${escapeHTML(p.content||"")}</p>
 
