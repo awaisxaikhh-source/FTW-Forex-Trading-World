@@ -209,6 +209,7 @@ function showPage(page){
   loadMyPosts();
  
 }
+}
 
 async function loadProfile(){
  const {data,error}=await db.from("profiles")
@@ -618,7 +619,6 @@ async function followPublicUser(userId,isFollowing){
 
  await openPublicProfile(userId);
 }
-as
 async function loadMyPosts(){
  const box=document.getElementById("myPosts");
 
