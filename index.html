@@ -568,10 +568,13 @@ async function sendNotification(recipientId,type,postId=null,message=""){
   console.log("Notification error:",error.message);
  }
 }
-async function loadNotifications(){
+ async function loadNotifications(){
+
+ if(!currentUser)return;
 
  const list=document.getElementById("notificationList");
- list.innerHTML="Notifications function started...";
+
+ if(!list)return;
 
  list.innerHTML="Loading notifications...";
 
@@ -581,19 +584,6 @@ async function loadNotifications(){
   .eq("recipient_id",currentUser.id)
   .order("created_at",{ascending:false})
   .limit(50);
- if(error){
- list.innerHTML="DATABASE ERROR: "+error.message;
- return;
-}
-
-const actorIds=[...new Set(items.map(n=>n.actor_id))];
-
-const {data:profiles}=await db
- .from("profiles")
- .select("id,username,avatar_url")
- .in("id",actorIds);
- console.log("Notifications:",items);
-console.log("Notification error:",error);
 
  if(error){
   list.innerHTML="Error: "+escapeHTML(error.message);
@@ -621,12 +611,24 @@ console.log("Notification error:",error);
  list.innerHTML=items.map(n=>{
 
   const person=names[n.actor_id]||{};
+
   const username=escapeHTML(person.username||"Trader");
+
   const avatar=escapeHTML(
    person.avatar_url||"https://placehold.co/40x40?text=FTW"
   );
+
   const message=escapeHTML(n.message||"interacted with you");
-  const date=new Date(n.created_at).toLocaleString();
+
+  const date=escapeHTML(
+   new Date(n.created_at).toLocaleString()
+  );
+
+  let emoji="🔔";
+
+  if(n.type==="like")emoji="❤️";
+  if(n.type==="comment")emoji="💬";
+  if(n.type==="follow")emoji="👤";
 
   return `
    <div class="card" style="margin:10px 0;display:flex;align-items:center;gap:12px">
@@ -636,15 +638,17 @@ console.log("Notification error:",error);
 
     <div>
      <strong>@${username}</strong>
-     <div>${message}</div>
-     <small>${escapeHTML(date)}</small>
+     <div>${emoji} ${message}</div>
+     <small>${date}</small>
     </div>
 
    </div>
   `;
 
  }).join("");
-}
+ }
+
+ 
 async function toggleLike(postId,isLiked){
  const button=document.getElementById("like-"+postId);
  const count=document.getElementById("likes-"+postId);
