@@ -750,49 +750,80 @@ async function sendNotification(recipientId,type,postId=null,message=""){
 
  
 async function toggleLike(postId,isLiked,location="feed"){
+
  const prefix=location==="public"?"public-":"";
  const button=document.getElementById(prefix+"like-"+postId);
  const count=document.getElementById(prefix+"likes-"+postId);
 
- if(!button || !count) return;
+ if(!button || !count || !currentUser)return;
 
  button.disabled=true;
 
  const oldCount=Number(count.innerText)||0;
- const newCount=Math.max(0,oldCount+(isLiked?-1:1));
 
- count.innerText=newCount;
+ const {data:existing,error:checkError}=await db
+  .from("likes")
+  .select("post_id")
+  .eq("post_id",postId)
+  .eq("user_id",currentUser.id)
+  .maybeSingle();
 
- let result;
+ if(checkError){
+  status("Like check error: "+checkError.message);
+  button.disabled=false;
+  return;
+ }
 
- if(isLiked){
-  result=await db.from("likes").delete()
+ let error=null;
+ let newLiked=false;
+
+ if(existing && isLiked){
+
+  const result=await db.from("likes")
+   .delete()
    .eq("post_id",postId)
    .eq("user_id",currentUser.id);
- }else{
-  result=await db.from("likes").insert({
+
+  error=result.error;
+  newLiked=false;
+
+ }else if(!existing && !isLiked){
+
+  const result=await db.from("likes").insert({
    post_id:postId,
    user_id:currentUser.id
   });
+
+  error=result.error;
+  newLiked=true;
+
+ }else{
+
+  newLiked=!!existing;
+
  }
 
- if(result.error){
-  count.innerText=oldCount;
-  status("Like error: "+result.error.message);
+ if(error){
+  status("Like error: "+error.message);
  }else{
-  button.innerText=isLiked?"❤️ Like":"❤️ Unlike";
-  button.setAttribute(
- "onclick",
- `toggleLike('${postId}',${!isLiked},'${location}')`
-);
 
-  if(!isLiked){
+  count.innerText=Math.max(0,oldCount+(newLiked?(!existing?1:0):(existing?-1:0)));
+
+  button.innerText=newLiked?"❤️ Unlike":"❤️ Like";
+
+  button.setAttribute(
+   "onclick",
+   `toggleLike('${postId}',${newLiked},'${location}')`
+  );
+
+  if(newLiked && !existing){
+
    const {data:post}=await db.from("posts")
     .select("user_id")
     .eq("id",postId)
     .single();
 
-   if(post){
+   if(post && post.user_id!==currentUser.id){
     await sendNotification(
      post.user_id,
      "like",
