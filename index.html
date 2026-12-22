@@ -790,7 +790,7 @@ async function openPublicProfile(userId){
  showPage("publicProfile");
 }
 
-
+ 
 async function followPublicUser(userId,isFollowing){
  if(userId===currentUser.id)return;
 
@@ -812,8 +812,18 @@ async function followPublicUser(userId,isFollowing){
   return;
  }
 
+ if(!isFollowing){
+  await sendNotification(
+   userId,
+   "follow",
+   null,
+   "started following you"
+  );
+ }
+
  await openPublicProfile(userId);
 }
+
 
 async function loadMyPosts(){
  const box=document.getElementById("myPosts");
