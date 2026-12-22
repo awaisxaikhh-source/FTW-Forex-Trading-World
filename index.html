@@ -779,7 +779,7 @@ async function toggleLike(postId,isLiked){
   count.innerText=oldCount;
   status("Like error: "+result.error.message);
  }else{
-  button.innerText="❤️ Like";
+  button.innerText=isLiked?"❤️ Like":"❤️ Unlike";
   button.setAttribute(
    "onclick",
    `toggleLike('${postId}',${!isLiked})`
@@ -1135,6 +1135,8 @@ for(const p of (posts||[])){
 
 document.getElementById("publicPosts").innerHTML=
  html||"No public posts yet.";
+ console.log("Public profile posts loaded:",posts?.length||0);
+console.log("Public posts HTML:",html);
 
 for(const p of (posts||[])){
  await loadComments(p.id);
