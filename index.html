@@ -749,9 +749,10 @@ async function sendNotification(recipientId,type,postId=null,message=""){
  }
 
  
-async function toggleLike(postId,isLiked){
- const button=document.getElementById("like-"+postId);
- const count=document.getElementById("likes-"+postId);
+async function toggleLike(postId,isLiked,location="feed"){
+ const prefix=location==="public"?"public-":"";
+ const button=document.getElementById(prefix+"like-"+postId);
+ const count=document.getElementById(prefix+"likes-"+postId);
 
  if(!button || !count) return;
 
@@ -781,9 +782,9 @@ async function toggleLike(postId,isLiked){
  }else{
   button.innerText=isLiked?"❤️ Like":"❤️ Unlike";
   button.setAttribute(
-   "onclick",
-   `toggleLike('${postId}',${!isLiked})`
-  );
+ "onclick",
+ `toggleLike('${postId}',${!isLiked},'${location}')`
+);
 
   if(!isLiked){
    const {data:post}=await db.from("posts")
@@ -824,9 +825,10 @@ async function toggleLike(postId,isLiked){
   if(error)console.log("View error:",error.message);
  }
  }
-async function loadComments(postId){
+async function loadComments(postId,location="feed"){
+ const prefix=location==="public"?"public-":"";
 
- const target=document.getElementById("comments-"+postId);
+ const target=document.getElementById(prefix+"comments-"+postId);
  if(!target)return;
 
  target.innerHTML="Loading comments...";
@@ -869,16 +871,14 @@ async function loadComments(postId){
      </div>
     `).join("")}
 
-    <button onclick="toggleReplyBox('${c.id}')">
-     ↩️ Reply
-    </button>
+    <button onclick="toggleReplyBox('${prefix}replyBox-${c.id}')">↩️ Reply</button>
 
-    <div id="replyBox-${c.id}" style="display:none">
-     <input id="replyInput-${c.id}" placeholder="Write a reply...">
-     <button onclick="addReply('${postId}','${c.id}')">
-      Send Reply
-     </button>
-    </div>
+<div id="${prefix}replyBox-${c.id}" style="display:none">
+ <input id="${prefix}replyInput-${c.id}" placeholder="Write a reply...">
+ <button onclick="addReply('${postId}','${c.id}','${location}')">
+  Send Reply
+ </button>
+</div>
 
    </div>
   `;
@@ -886,17 +886,18 @@ async function loadComments(postId){
  }).join("");
 
  target.innerHTML+=`
-  <input id="comment-${postId}" placeholder="Write a comment...">
-  <button onclick="addComment('${postId}')">Send</button>
+  <input id="${prefix}comment-${postId}" placeholder="Write a comment...">
+  <button onclick="addComment('${postId}','${location}')">Send</button>
  `;
 
 }
+async function addComment(postId,location="feed"){
+ const prefix=location==="public"?"public-":"";
+ const input=document.getElementById(prefix+"comment-"+postId);
 
+ if(!input || !input.value.trim())return;
 
-async function addComment(postId){
- const input=document.getElementById("comment-"+postId);
  const content=input.value.trim();
- if(!content)return;
 
  const {error}=await db.from("comments").insert({
   post_id:postId,
@@ -924,26 +925,24 @@ async function addComment(postId){
  }
 
  input.value="";
- await loadComments(postId);
+ await loadComments(postId,location);
 }
-function toggleReplyBox(commentId){
+function toggleReplyBox(boxId){
+ const box=document.getElementById(boxId);
 
- const box=document.getElementById("replyBox-"+commentId);
+ if(!box)return;
 
- if(box){
-  box.style.display=
-   box.style.display==="none"?"block":"none";
- }
+ box.style.display=
+  box.style.display==="none"?"block":"none";
 }
+async function addReply(postId,parentId,location="feed"){
 
+ const prefix=location==="public"?"public-":"";
+ const input=document.getElementById(prefix+"replyInput-"+parentId);
 
-async function addReply(postId,parentId){
-
- const input=document.getElementById("replyInput-"+parentId);
+ if(!input || !input.value.trim())return;
 
  const content=input.value.trim();
-
- if(!content)return;
 
  const {error}=await db.from("comments").insert({
   post_id:postId,
@@ -957,23 +956,9 @@ async function addReply(postId,parentId){
   return;
  }
 
- const {data:post}=await db.from("posts")
-  .select("user_id")
-  .eq("id",postId)
-  .single();
-
- if(post){
-  await sendNotification(
-   post.user_id,
-   "comment",
-   postId,
-   "replied to a comment on your post"
-  );
- }
-
  input.value="";
 
- await loadComments(postId);
+ await loadComments(postId,location);
 
  status("Reply sent successfully!");
 }
@@ -1116,16 +1101,16 @@ for(const p of (posts||[])){
 
    <p>👁️ ${views.count??0} Views</p>
 
-   <button id="like-${p.id}"
-    onclick="toggleLike('${p.id}',${isLiked})">
+  <button id="public-like-${p.id}"
+    onclick="toggleLike('${p.id}',${isLiked},'public')">
     ❤️ ${isLiked?"Unlike":"Like"}
-   </button>
+</button>
 
-   <span id="likes-${p.id}">${likes.count??0}</span> Likes
+<span id="public-likes-${p.id}">${likes.count??0}</span> Likes
 
    <p>💬 ${comments.count??0} Comments</p>
 
-   <div id="comments-${p.id}"></div>
+   <div id="public-comments-${p.id}"></div>
 
    <small>${new Date(p.created_at).toLocaleString()}</small>
 
@@ -1139,7 +1124,7 @@ document.getElementById("publicPosts").innerHTML=
 console.log("Public posts HTML:",html);
 
 for(const p of (posts||[])){
- await loadComments(p.id);
+ await loadComments(p.id,"public");
 }
 
  showPage("publicProfile");
