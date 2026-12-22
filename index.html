@@ -656,11 +656,34 @@ async function addComment(postId){
  if(!content)return;
 
  const {error}=await db.from("comments").insert({
-  post_id:postId,user_id:currentUser.id,content
+  post_id:postId,
+  user_id:currentUser.id,
+  content
  });
- if(error){status("Comment error: "+error.message);return;}
+
+ if(error){
+  status("Comment error: "+error.message);
+  return;
+ }
+
+ const {data:post}=await db.from("posts")
+  .select("user_id")
+  .eq("id",postId)
+  .single();
+
+ if(post){
+  await sendNotification(
+   post.user_id,
+   "comment",
+   postId,
+   "commented on your post"
+  );
+ }
+
+ input.value="";
  await loadComments(postId);
 }
+
 
 async function searchUsers(){
  const term=document.getElementById("search").value.trim();
