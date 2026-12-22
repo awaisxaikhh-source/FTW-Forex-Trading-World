@@ -116,7 +116,9 @@ main{
   <button onclick="showPage('create')">
     ➕<br>Post
   </button>
-
+<button onclick="showPage('notifications')">
+  🔔<br>Alerts
+</button>
   <button onclick="showPage('profile')" class="nav-profile">
   <img id="navAvatar"
    src="https://placehold.co/40x40?text=FTW">
@@ -167,6 +169,15 @@ main{
 
   <h3>My Posts</h3>
   <div id="myPosts"></div>
+  <section id="notifications" class="card hidden">
+
+  <h2>Notifications 🔔</h2>
+
+  <div id="notificationList">
+    Loading notifications...
+  </div>
+
+  </section>
  </section> <section id="publicProfile" class="card hidden">
   <button class="secondary" onclick="showPage('home')">← Back</button>
 
@@ -268,11 +279,12 @@ async function startApp(){
 }
 
 function showPage(page){
- ["home","explore","create","profile","publicProfile"].forEach(p=>{
+ ["home","explore","create","profile","publicProfile","notifications"].forEach(p=>{
   document.getElementById(p).classList.toggle("hidden",p!==page);
  });
 
  if(page==="home")loadFeed();
+ if(page==="notifications")loadNotifications();
  if(page==="profile"){
   loadProfile();
   loadMyPosts();
@@ -553,7 +565,69 @@ async function sendNotification(recipientId,type,postId=null,message=""){
   console.log("Notification error:",error.message);
  }
 }
+async function loadNotifications(){
 
+ const list=document.getElementById("notificationList");
+
+ list.innerHTML="Loading notifications...";
+
+ const {data:items,error}=await db
+  .from("notifications")
+  .select("*")
+  .eq("recipient_id",currentUser.id)
+  .order("created_at",{ascending:false})
+  .limit(50);
+
+ if(error){
+  list.innerHTML="Error: "+escapeHTML(error.message);
+  return;
+ }
+
+ if(!items || items.length===0){
+  list.innerHTML="No notifications yet 🔔";
+  return;
+ }
+
+ const actorIds=[...new Set(items.map(n=>n.actor_id))];
+
+ const {data:profiles}=await db
+  .from("profiles")
+  .select("id,username,avatar_url")
+  .in("id",actorIds);
+
+ const names={};
+
+ (profiles||[]).forEach(p=>{
+  names[p.id]=p;
+ });
+
+ list.innerHTML=items.map(n=>{
+
+  const person=names[n.actor_id]||{};
+  const username=escapeHTML(person.username||"Trader");
+  const avatar=escapeHTML(
+   person.avatar_url||"https://placehold.co/40x40?text=FTW"
+  );
+  const message=escapeHTML(n.message||"interacted with you");
+  const date=new Date(n.created_at).toLocaleString();
+
+  return `
+   <div class="card" style="margin:10px 0;display:flex;align-items:center;gap:12px">
+
+    <img src="${avatar}"
+     style="width:42px;height:42px;border-radius:50%;object-fit:cover">
+
+    <div>
+     <strong>@${username}</strong>
+     <div>${message}</div>
+     <small>${escapeHTML(date)}</small>
+    </div>
+
+   </div>
+  `;
+
+ }).join("");
+}
 async function toggleLike(postId,isLiked){
  const button=document.getElementById("like-"+postId);
  const count=document.getElementById("likes-"+postId);
