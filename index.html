@@ -85,9 +85,31 @@ main{
 </style>
 </head>
 <body>
-<header>
+<header style="position:relative">
+
  <div class="logo">FTW</div>
- <div class="tag">FOREX TRADING WORLD • GLOBAL TRADING COMMUNITY</div>
+
+ <div class="tag">
+  FOREX TRADING WORLD • GLOBAL TRADING COMMUNITY
+ </div>
+
+ <button onclick="showPage('about')"
+ style="
+ position:absolute;
+ right:12px;
+ top:12px;
+ width:38px;
+ height:38px;
+ padding:0;
+ border:1px solid #c5a044;
+ border-radius:50%;
+ background:#111;
+ color:#d6b45c;
+ font-size:19px;
+ ">
+ ℹ️
+ </button>
+
 </header>
 
 <main>
@@ -113,25 +135,39 @@ main{
     🔍<br>Search
   </button>
 
-  <button onclick="showPage('create')">
-    ➕<br>Post
+  <button onclick="showPage('messages')">
+    💬<br>Message
   </button>
-<button onclick="showPage('notifications')">
-  🔔<br>Alerts
-</button>
+
   <button onclick="showPage('profile')" class="nav-profile">
-  <img id="navAvatar"
-   src="https://placehold.co/40x40?text=FTW">
-  <span id="navUsername">Profile</span>
-  </button>
-  <button onclick="showPage('about')">
-  ℹ️<br>About
+    <img id="navAvatar"
+     src="https://placehold.co/40x40?text=FTW">
+    <span id="navUsername">Profile</span>
   </button>
  </nav>
 
  <section id="home" class="card">
-  <h2>Global Feed</h2>
+
+  <div style="display:flex;align-items:center;justify-content:space-between">
+
+    <h2>Global Feed</h2>
+
+    <button onclick="showPage('create')"
+     style="
+      width:auto;
+      padding:9px 15px;
+      background:#c5a044;
+      color:#090909;
+      border-radius:9px;
+      font-weight:bold;
+     ">
+      ➕ Post
+    </button>
+
+  </div>
+
   <div id="feed">Loading posts...</div>
+
  </section>
 
  <section id="explore" class="card hidden">
