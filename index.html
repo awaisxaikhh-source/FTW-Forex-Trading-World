@@ -578,6 +578,8 @@ async function loadNotifications(){
   .eq("recipient_id",currentUser.id)
   .order("created_at",{ascending:false})
   .limit(50);
+ console.log("Notifications:",items);
+console.log("Notification error:",error);
 
  if(error){
   list.innerHTML="Error: "+escapeHTML(error.message);
