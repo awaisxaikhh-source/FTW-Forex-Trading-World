@@ -123,7 +123,10 @@ main{
   <img id="navAvatar"
    src="https://placehold.co/40x40?text=FTW">
   <span id="navUsername">Profile</span>
-  </button> 
+  </button>
+  <button onclick="showPage('about')">
+  ℹ️<br>About
+  </button>
  </nav>
 
  <section id="home" class="card">
@@ -282,12 +285,13 @@ async function startApp(){
 }
 
 function showPage(page){
- ["home","explore","create","profile","publicProfile","notifications"].forEach(p=>{
+ ["home","explore","create","profile","publicProfile","notifications","about"].forEach(p=>{
   document.getElementById(p).classList.toggle("hidden",p!==page);
  });
 
  if(page==="home")loadFeed();
  if(page==="notifications")loadNotifications();
+
  if(page==="profile"){
   loadProfile();
   loadMyPosts();
@@ -1136,6 +1140,85 @@ db.auth.getSession().then(async({data,error})=>{
  }
 });
 </script>
+<!-- ABOUT FTW PAGE -->
+<section id="about" class="card hidden">
+
+  <button class="secondary" onclick="showPage('home')">
+    ← Back to Home
+  </button>
+
+  <div style="text-align:center;padding:20px 5px">
+
+    <h1 style="color:#d6b45c;font-size:38px">
+      FTW
+    </h1>
+
+    <h2>FOREX TRADING WORLD</h2>
+
+    <p style="color:#d6b45c">
+      Connecting Traders Worldwide
+    </p>
+
+    <hr style="border-color:#c5a044">
+
+    <h3 style="color:#d6b45c">About This App</h3>
+
+    <p>
+      Forex Trading World (FTW) is a global social network
+      designed to connect traders from around the world.
+      It provides a platform where people can share trading
+      ideas, knowledge, experiences and insights.
+    </p>
+
+    <h3 style="color:#d6b45c">Our Mission</h3>
+    <p>
+      Our mission is to bring traders together, encourage
+      learning, support knowledge sharing and build a
+      positive global trading community.
+    </p>
+
+    <h3 style="color:#d6b45c">Humanity & Values</h3>
+    <p>
+      We believe in humanity, kindness, respect, honesty,
+      equality and helping one another. Every member
+      deserves respect regardless of their country,
+      background or experience.
+    </p>
+
+    <h3 style="color:#d6b45c">Our Community</h3>
+    <p>
+      FTW encourages respectful communication, responsible
+      sharing and a safe environment. Harassment, fraud,
+      abuse and misleading behaviour have no place here.
+    </p>
+
+    <h3 style="color:#d6b45c">Our Vision</h3>
+    <p>
+      To build a worldwide trading community where
+      knowledge connects people and everyone has an
+      opportunity to learn and grow.
+    </p>
+
+    <hr style="border-color:#c5a044">
+
+    <h3 style="color:#d6b45c">
+      CEO & Founder
+    </h3>
+
+    <h2 style="color:#d6b45c">
+      Awais Xaikh
+    </h2>
+
+    <p style="color:#aaa">
+      Founder of Forex Trading World (FTW)
+    </p>
+
+    <p style="font-size:12px;color:#888">
+      © 2026 FTW - Forex Trading World. All Rights Reserved.
+    </p>
+
+  </div>
+</section>
 </body>
 </html>
 
