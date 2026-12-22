@@ -724,26 +724,74 @@ async function toggleLike(postId,isLiked){
   if(error)console.log("View error:",error.message);
  }
  }
-
 async function loadComments(postId){
+
  const target=document.getElementById("comments-"+postId);
+ if(!target)return;
+
+ target.innerHTML="Loading comments...";
+
  const {data,error}=await db.from("comments")
-  .select("*").eq("post_id",postId).order("created_at");
+  .select("*")
+  .eq("post_id",postId)
+  .order("created_at",{ascending:true});
 
- if(error){target.textContent=error.message;return;}
+ if(error){
+  target.textContent=error.message;
+  return;
+ }
 
- const {data:profiles}=await db.from("profiles").select("id,username");
+ const {data:profiles}=await db
+  .from("profiles")
+  .select("id,username");
+
  const names={};
- (profiles||[]).forEach(p=>names[p.id]=p.username);
+ (profiles||[]).forEach(p=>{
+  names[p.id]=p.username;
+ });
 
- target.innerHTML=(data||[]).map(c=>
-  `<p class="small"><b>@${escapeHTML(names[c.user_id]||"Trader")}</b>: ${escapeHTML(c.content)}</p>`
- ).join("");
+ const roots=(data||[]).filter(c=>!c.parent_id);
+
+ target.innerHTML=roots.map(c=>{
+
+  const replies=(data||[]).filter(r=>r.parent_id===c.id);
+
+  return `
+   <div class="card" style="margin:8px 0;padding:10px">
+
+    <b>@${escapeHTML(names[c.user_id]||"Trader")}</b>
+    <p>${escapeHTML(c.content)}</p>
+
+    ${replies.map(r=>`
+     <div style="margin:10px 0 0 20px;padding:8px;border-left:2px solid #c5a044">
+      <b>@${escapeHTML(names[r.user_id]||"Trader")}</b>
+      <p>${escapeHTML(r.content)}</p>
+     </div>
+    `).join("")}
+
+    <button onclick="toggleReplyBox('${c.id}')">
+     ↩️ Reply
+    </button>
+
+    <div id="replyBox-${c.id}" style="display:none">
+     <input id="replyInput-${c.id}" placeholder="Write a reply...">
+     <button onclick="addReply('${postId}','${c.id}')">
+      Send Reply
+     </button>
+    </div>
+
+   </div>
+  `;
+
+ }).join("");
 
  target.innerHTML+=`
- <input id="comment-${postId}" placeholder="Write a comment...">
- <button onclick="addComment('${postId}')">Send</button>`;
+  <input id="comment-${postId}" placeholder="Write a comment...">
+  <button onclick="addComment('${postId}')">Send</button>
+ `;
+
 }
+
 
 async function addComment(postId){
  const input=document.getElementById("comment-"+postId);
@@ -778,7 +826,57 @@ async function addComment(postId){
  input.value="";
  await loadComments(postId);
 }
+function toggleReplyBox(commentId){
 
+ const box=document.getElementById("replyBox-"+commentId);
+
+ if(box){
+  box.style.display=
+   box.style.display==="none"?"block":"none";
+ }
+}
+
+
+async function addReply(postId,parentId){
+
+ const input=document.getElementById("replyInput-"+parentId);
+
+ const content=input.value.trim();
+
+ if(!content)return;
+
+ const {error}=await db.from("comments").insert({
+  post_id:postId,
+  user_id:currentUser.id,
+  content:content,
+  parent_id:parentId
+ });
+
+ if(error){
+  status("Reply error: "+error.message);
+  return;
+ }
+
+ const {data:post}=await db.from("posts")
+  .select("user_id")
+  .eq("id",postId)
+  .single();
+
+ if(post){
+  await sendNotification(
+   post.user_id,
+   "comment",
+   postId,
+   "replied to a comment on your post"
+  );
+ }
+
+ input.value="";
+
+ await loadComments(postId);
+
+ status("Reply sent successfully!");
+}
 
 async function searchUsers(){
  const term=document.getElementById("search").value.trim();
@@ -820,7 +918,7 @@ async function searchUsers(){
     <p>${escapeHTML(p.bio||"FTW Trader")}</p>
 
     <button class="${isFollowing?"secondary":""}"
-     onclick="followUser('${p.id}',${isFollowing})">
+     onclick="followPublicUser('${p.id}',${isFollowing})"
      ${isFollowing?"Following":"Follow"}
     </button>
    </div>`;
@@ -875,35 +973,62 @@ async function openPublicProfile(userId){
 
  let html="";
 
- for(const p of (posts||[])){
-  const [likes,comments,views]=await Promise.all([
-   db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id),
-   db.from("comments").select("*",{count:"exact",head:true}).eq("post_id",p.id),
-   db.from("post_views").select("*",{count:"exact",head:true}).eq("post_id",p.id)
-  ]);
+for(const p of (posts||[])){
 
-  html+=`
-   <div class="post">
-    <p>${escapeHTML(p.content||"")}</p>
+ const [likes,comments,views]=await Promise.all([
+  db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+  db.from("comments").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+  db.from("post_views").select("*",{count:"exact",head:true}).eq("post_id",p.id)
+ ]);
 
-    ${p.image_url?`
-     <img src="${escapeHTML(p.image_url)}"
-      style="width:100%;border-radius:10px">
-    `:""}
+ const {data:myLike}=await db.from("likes")
+  .select("id")
+  .eq("post_id",p.id)
+  .eq("user_id",currentUser.id)
+  .maybeSingle();
 
-    <p>
-     ❤️ ${likes.count??0} Likes |
-     💬 ${comments.count??0} Comments |
-     👁️ ${views.count??0} Views
-    </p>
+ const isLiked=!!myLike;
 
-    <small>${new Date(p.created_at).toLocaleString()}</small>
-   </div>
-  `;
- }
+ html+=`
+  <div class="post">
 
- document.getElementById("publicPosts").innerHTML=
-  html||"No public posts yet.";
+   <p>${escapeHTML(p.content||"")}</p>
+
+   ${p.image_url ? (
+ /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url)
+ ? `<video src="${escapeHTML(p.image_url)}"
+     controls playsinline
+     style="width:100%;max-height:400px;border-radius:10px">
+    </video>`
+ : `<img src="${escapeHTML(p.image_url)}"
+     style="width:100%;border-radius:10px">`
+) : ""}
+
+   <p>👁️ ${views.count??0} Views</p>
+
+   <button id="like-${p.id}"
+    onclick="toggleLike('${p.id}',${isLiked})">
+    ❤️ ${isLiked?"Unlike":"Like"}
+   </button>
+
+   <span id="likes-${p.id}">${likes.count??0}</span> Likes
+
+   <p>💬 ${comments.count??0} Comments</p>
+
+   <div id="comments-${p.id}"></div>
+
+   <small>${new Date(p.created_at).toLocaleString()}</small>
+
+  </div>
+ `;
+}
+
+document.getElementById("publicPosts").innerHTML=
+ html||"No public posts yet.";
+
+for(const p of (posts||[])){
+ await loadComments(p.id);
+}
 
  showPage("publicProfile");
 }
@@ -976,10 +1101,15 @@ async function loadMyPosts(){
 
     ${p.content ? `<p>${escapeHTML(p.content)}</p>` : ""}
 
-    ${p.image_url ? `
-     <img src="${escapeHTML(p.image_url)}"
-      style="width:100%;max-height:300px;object-fit:contain;border-radius:10px">
-    ` : ""}
+    ${p.image_url ? (
+ /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url)
+ ? `<video src="${escapeHTML(p.image_url)}"
+     controls playsinline
+     style="width:100%;max-height:300px;border-radius:10px">
+    </video>`
+ : `<img src="${escapeHTML(p.image_url)}"
+     style="width:100%;max-height:300px;object-fit:contain;border-radius:10px">`
+) : ""}
 
     <p>
      ❤️ ${likes.count??0} Likes |
