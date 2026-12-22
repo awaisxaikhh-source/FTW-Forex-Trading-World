@@ -586,8 +586,12 @@ async function loadNotifications(){
  return;
 }
 
-list.innerHTML="Notifications found: "+items.length;
-return;
+const actorIds=[...new Set(items.map(n=>n.actor_id))];
+
+const {data:profiles}=await db
+ .from("profiles")
+ .select("id,username,avatar_url")
+ .in("id",actorIds);
  console.log("Notifications:",items);
 console.log("Notification error:",error);
 
