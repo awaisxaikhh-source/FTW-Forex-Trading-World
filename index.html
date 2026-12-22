@@ -516,22 +516,18 @@ const avatars={};
    : `<img src="${escapeHTML(p.image_url)}" style="width:100%;border-radius:10px">`
   ) : ""}
 
-  <p>
-  ❤️ ${likeCounts[p.id]||0} Likes
+  
+<p>
+ ❤️ <span id="likes-${p.id}">${likeCounts[p.id]||0}</span> Likes
 | 💬 ${commentCounts[p.id]||0} Comments
 | 👁️ ${viewCounts[p.id]||0} Views
-  </p>
+</p>
 
-  
-  <button
-   id="like-${p.id}"
-   onclick="toggleLike('${p.id}',${liked.has(p.id)})">
-   ${liked.has(p.id)?"💔 Unlike":"❤️ Like"}
-  </button>
-
-  <span id="likes-${p.id}">
-   ${likeCount}
-  </span>
+<button
+ id="like-${p.id}"
+ onclick="toggleLike('${p.id}',${liked.has(p.id)})">
+ ${liked.has(p.id)?"💔 Unlike":"❤️ Like"}
+</button>
 
 
   <button class="secondary" onclick="loadComments('${p.id}')">
