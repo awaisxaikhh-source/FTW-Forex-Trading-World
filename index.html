@@ -578,6 +578,13 @@ async function loadNotifications(){
   .eq("recipient_id",currentUser.id)
   .order("created_at",{ascending:false})
   .limit(50);
+ if(error){
+ list.innerHTML="DATABASE ERROR: "+error.message;
+ return;
+}
+
+list.innerHTML="Notifications found: "+items.length;
+return;
  console.log("Notifications:",items);
 console.log("Notification error:",error);
 
