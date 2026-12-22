@@ -537,6 +537,22 @@ const avatars={};
  </div>`).join("");
  }
 
+async function sendNotification(recipientId,type,postId=null,message=""){
+ if(!currentUser || recipientId===currentUser.id) return;
+
+ const {error}=await db.from("notifications").insert({
+  recipient_id:recipientId,
+  actor_id:currentUser.id,
+  post_id:postId,
+  type:type,
+  message:message,
+  is_read:false
+ });
+
+ if(error){
+  console.log("Notification error:",error.message);
+ }
+}
 
 async function toggleLike(postId,isLiked){
  const button=document.getElementById("like-"+postId);
@@ -573,6 +589,22 @@ async function toggleLike(postId,isLiked){
    "onclick",
    `toggleLike('${postId}',${!isLiked})`
   );
+
+  if(!isLiked){
+   const {data:post}=await db.from("posts")
+    .select("user_id")
+    .eq("id",postId)
+    .single();
+
+   if(post){
+    await sendNotification(
+     post.user_id,
+     "like",
+     postId,
+     "liked your post"
+    );
+   }
+  }
  }
 
  button.disabled=false;
