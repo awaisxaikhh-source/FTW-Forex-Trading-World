@@ -522,9 +522,17 @@ const avatars={};
 | 👁️ ${viewCounts[p.id]||0} Views
   </p>
 
-  <button onclick="toggleLike('${p.id}',${liked.has(p.id)})">
-   ${liked.has(p.id)?"Unlike":"Like"}
+  
+  <button
+   id="like-${p.id}"
+   onclick="toggleLike('${p.id}',${liked.has(p.id)})">
+   ${liked.has(p.id)?"💔 Unlike":"❤️ Like"}
   </button>
+
+  <span id="likes-${p.id}">
+   ${likeCount}
+  </span>
+
 
   <button class="secondary" onclick="loadComments('${p.id}')">
    Comments
@@ -535,18 +543,45 @@ const avatars={};
  }
 
 async function toggleLike(postId,isLiked){
+ const button=document.getElementById("like-"+postId);
+ const count=document.getElementById("likes-"+postId);
+
+ if(!button || !count) return;
+
+ button.disabled=true;
+
+ const oldCount=Number(count.innerText)||0;
+ const newCount=isLiked ? oldCount-1 : oldCount+1;
+
+ button.innerText=isLiked ? "❤️ Like" : "💔 Unlike";
+ count.innerText=Math.max(0,newCount);
+
  let result;
+
  if(isLiked){
   result=await db.from("likes").delete()
-   .eq("post_id",postId).eq("user_id",currentUser.id);
+   .eq("post_id",postId)
+   .eq("user_id",currentUser.id);
  }else{
   result=await db.from("likes").insert({
-   post_id:postId,user_id:currentUser.id
+   post_id:postId,
+   user_id:currentUser.id
   });
  }
- if(result.error){status("Like error: "+result.error.message);return;}
- await loadFeed();
+
+ if(result.error){
+  button.innerText=isLiked ? "💔 Unlike" : "❤️ Like";
+  count.innerText=oldCount;
+  status("Like error: "+result.error.message);
+ }else{
+  button.setAttribute("onclick",
+   `toggleLike('${postId}',${isLiked ? "false" : "true"})`
+  );
+ }
+
+ button.disabled=false;
 }
+
  async function recordPostView(postId){
  if(!currentUser)return;
 
