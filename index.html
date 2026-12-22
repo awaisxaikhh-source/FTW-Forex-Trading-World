@@ -231,30 +231,51 @@ main{
 
   <div id="chatWindow" class="hidden">
 
-    <button onclick="closeChat()">← Back to Chats</button>
+    <div style="display:flex;align-items:center;gap:12px;
+      padding:12px;background:#151515;border-radius:12px">
 
-    <h3 id="chatUsername">Trader</h3>
+      <button onclick="closeChat()">←</button>
 
-    <button onclick="toggleBlock()">
-      🚫 Block / Unblock
-    </button>
+      <img id="chatAvatar"
+        src="https://placehold.co/100x100?text=FTW"
+        style="width:45px;height:45px;border-radius:50%;
+        object-fit:cover;border:2px solid #c5a044">
 
-    <div id="messageList"
-      style="height:350px;overflow-y:auto;padding:10px">
-    </div>
+      <div style="flex:1">
+        <h3 id="chatUsername" style="margin:0">Trader</h3>
+        <small style="color:#aaa">FTW Member</small>
+      </div>
 
-    <div style="display:flex;gap:5px">
-      <input id="messageInput"
-        placeholder="Write a message..."
-        style="flex:1">
-
-      <button onclick="sendMessage()">
-        Send
+      <button id="blockButton" onclick="toggleBlock()">
+  🚫 Block
       </button>
     </div>
 
-  </div>
+    <div id="messageList"
+      style="height:350px;overflow-y:auto;padding:12px;
+      background:#090909;margin-top:12px;border-radius:12px">
+    </div>
 
+    <div style="display:flex;align-items:center;gap:7px;
+      padding:10px;background:#191919;border-radius:15px;
+      margin-top:10px">
+
+      <button onclick="document.getElementById('messageInput').value += ' 😊'">
+        😊
+      </button>
+
+      <input id="messageInput"
+        placeholder="Message..."
+        style="flex:1;min-width:0;background:#292929;
+        color:white;border:0;padding:12px;border-radius:20px">
+
+      <button onclick="sendMessage()"
+        style="background:#c5a044;color:black">
+        ➤
+      </button>
+
+    </div>
+  </div>
 </section>
 
 <section id="publicProfile" class="card hidden">
@@ -1241,44 +1262,95 @@ async function loadChats(){
   return;
  }
 
- const users=[...new Set((msgs||[]).map(m=>
-  m.sender_id===currentUser.id ? m.receiver_id : m.sender_id
- ))];
+ const latestChats=new Map();
+
+ (msgs||[]).forEach(m=>{
+  const otherUser=m.sender_id===currentUser.id
+   ?m.receiver_id:m.sender_id;
+
+  if(!latestChats.has(otherUser)){
+   latestChats.set(otherUser,m);
+  }
+ });
+
+ const users=[...latestChats.keys()];
 
  if(!users.length){
-  box.innerHTML="No conversations yet. Start chatting with a trader!";
+  box.innerHTML="No conversations yet. Start chatting!";
   return;
  }
 
- const {data:profiles}=await db
+ const {data:profiles,error:profileError}=await db
   .from("profiles")
-  .select("user_id,username,avatar_url")
-  .in("user_id",users);
+  .select("id,username,avatar_url")
+.in("id",users);
 
- box.innerHTML=(profiles||[]).map(u=>`
-  <div class="post" onclick="openChat('${u.user_id}')">
-   <strong>@${escapeHTML(u.username||"Trader")}</strong>
-   <p>Open conversation 💬</p>
-  </div>
- `).join("");
+ if(profileError){
+  box.innerHTML="Unable to load profiles.";
+  return;
+ }
+
+ box.innerHTML=(profiles||[]).map(u=>{
+  const m=latestChats.get(u.id);
+  const time=new Date(m.created_at).toLocaleTimeString([],{
+   hour:"2-digit",minute:"2-digit"
+  });
+
+  const lastMessage=m.sender_id===currentUser.id
+   ?"You: "+(m.content||"")
+   :(m.content||"");
+
+  return `
+   <div class="post"
+    onclick="openChat('${u.id}')"
+    style="display:flex;align-items:center;gap:12px;
+    padding:14px;margin-bottom:10px;cursor:pointer">
+
+    <img src="${escapeHTML(u.avatar_url||"https://placehold.co/100x100?text=FTW")}"
+     style="width:52px;height:52px;border-radius:50%;
+     object-fit:cover;border:2px solid #c5a044">
+
+    <div style="flex:1;min-width:0">
+     <strong>@${escapeHTML(u.username||"Trader")}</strong>
+     <p style="color:#aaa;margin:6px 0 0;
+     overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+      ${escapeHTML(lastMessage)}
+     </p>
+    </div>
+
+    <small style="color:#999">${time}</small>
+   </div>
+  `;
+ }).join("");
 }
 
+
+ 
 async function openChat(userId){
  activeChatUser=userId;
 
- const {data:user}=await db
+ const {data:user,error}=await db
   .from("profiles")
-  .select("username")
-  .eq("user_id",userId)
+  .select("username,avatar_url")
+  .eq("id",userId)
   .maybeSingle();
+
+ if(error){
+  alert("Profile load nahi hui: "+error.message);
+  return;
+ }
 
  document.getElementById("chatUsername").textContent=
   "@"+(user?.username||"Trader");
 
+ document.getElementById("chatAvatar").src=
+  user?.avatar_url||"https://placehold.co/100x100?text=FTW";
+
  document.getElementById("chatList").classList.add("hidden");
  document.getElementById("chatWindow").classList.remove("hidden");
 
- await loadMessages();
+await updateBlockButton();
+await loadMessages();
 }
 
 async function loadMessages(){
@@ -1291,7 +1363,7 @@ async function loadMessages(){
   .order("created_at",{ascending:true});
 
  if(error){
-  box.innerHTML="Unable to load messages.";
+  box.innerHTML="Unable to load messages: "+escapeHTML(error.message);
   return;
  }
 
@@ -1325,6 +1397,7 @@ async function sendMessage(){
 
  input.value="";
  await loadMessages();
+await loadChats();
 }
 
 function closeChat(){
@@ -1333,7 +1406,27 @@ function closeChat(){
  document.getElementById("chatList").classList.remove("hidden");
  loadChats();
 }
+async function updateBlockButton(){
+ if(!activeChatUser)return;
 
+ const {data,error}=await db
+  .from("blocks")
+  .select("id")
+  .eq("blocker_id",currentUser.id)
+  .eq("blocked_id",activeChatUser)
+  .maybeSingle();
+
+ if(error){
+  console.log(error.message);
+  return;
+ }
+
+ const btn=document.getElementById("blockButton");
+
+ if(btn){
+  btn.textContent=data?"Unblock":"🚫 Block";
+ }
+}
 async function toggleBlock(){
  if(!activeChatUser)return;
 
@@ -1360,7 +1453,8 @@ async function toggleBlock(){
   alert("User blocked.");
  }
 
- await loadChats();
+ await updateBlockButton();
+await loadChats();
 }
 </script>
 <!-- ABOUT FTW PAGE -->
