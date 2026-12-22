@@ -8,7 +8,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FTW - Forex Trading World</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+< srcipt src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090909;color:#eee;font-family:Arial,sans-serif}
@@ -220,6 +220,42 @@ main{
   </div>
 
 </section>
+ <!-- FTW MESSAGES PAGE -->
+<section id="messages" class="card hidden">
+
+  <h2 style="color:#d6b45c">Messages 💬</h2>
+
+  <div id="chatList">
+    Loading conversations...
+  </div>
+
+  <div id="chatWindow" class="hidden">
+
+    <button onclick="closeChat()">← Back to Chats</button>
+
+    <h3 id="chatUsername">Trader</h3>
+
+    <button onclick="toggleBlock()">
+      🚫 Block / Unblock
+    </button>
+
+    <div id="messageList"
+      style="height:350px;overflow-y:auto;padding:10px">
+    </div>
+
+    <div style="display:flex;gap:5px">
+      <input id="messageInput"
+        placeholder="Write a message..."
+        style="flex:1">
+
+      <button onclick="sendMessage()">
+        Send
+      </button>
+    </div>
+
+  </div>
+
+</section>
 
 <section id="publicProfile" class="card hidden">
   <button class="secondary" onclick="showPage('home')">← Back</button>
@@ -321,18 +357,21 @@ async function startApp(){
 }
 
 function showPage(page){
- ["home","explore","create","profile","publicProfile","notifications","about"].forEach(p=>{
-  document.getElementById(p).classList.toggle("hidden",p!==page);
+ ["home","explore","create","profile","publicProfile","notifications","about","messages"].forEach(p=>{
+  const section = document.getElementById(p);
+  if(section) section.classList.toggle("hidden",p!==page);
  });
 
  if(page==="home")loadFeed();
  if(page==="notifications")loadNotifications();
+ if(page==="messages")loadChats();
 
  if(page==="profile"){
   loadProfile();
   loadMyPosts();
  }
 }
+ 
 async function loadProfile(){
 const {data,error}=await db.from("profiles")
 .select("*").eq("id",currentUser.id).maybeSingle();
@@ -1010,6 +1049,16 @@ async function openPublicProfile(userId){
 
  btn.innerText=isFollowing?"Unfollow":"Follow";
  btn.onclick=()=>followPublicUser(userId,isFollowing);
+ const oldMsgBtn=document.getElementById("publicMessageButton");
+if(oldMsgBtn) oldMsgBtn.remove();
+
+btn.insertAdjacentHTML("afterend",`
+ <button id="publicMessageButton"
+  onclick="showPage('messages');openChat('${userId}')"
+  style="margin-top:10px">
+  💬 Message
+ </button>
+`);
 
  let html="";
 
@@ -1175,6 +1224,144 @@ db.auth.getSession().then(async({data,error})=>{
   status("Welcome. Create an account or log in.");
  }
 });
+ let activeChatUser = null;
+
+async function loadChats(){
+ const box=document.getElementById("chatList");
+ box.innerHTML="Loading chats...";
+
+ const {data:msgs,error}=await db
+  .from("messages")
+  .select("*")
+  .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  box.innerHTML="Unable to load chats.";
+  return;
+ }
+
+ const users=[...new Set((msgs||[]).map(m=>
+  m.sender_id===currentUser.id ? m.receiver_id : m.sender_id
+ ))];
+
+ if(!users.length){
+  box.innerHTML="No conversations yet. Start chatting with a trader!";
+  return;
+ }
+
+ const {data:profiles}=await db
+  .from("profiles")
+  .select("user_id,username,avatar_url")
+  .in("user_id",users);
+
+ box.innerHTML=(profiles||[]).map(u=>`
+  <div class="post" onclick="openChat('${u.user_id}')">
+   <strong>@${escapeHTML(u.username||"Trader")}</strong>
+   <p>Open conversation 💬</p>
+  </div>
+ `).join("");
+}
+
+async function openChat(userId){
+ activeChatUser=userId;
+
+ const {data:user}=await db
+  .from("profiles")
+  .select("username")
+  .eq("user_id",userId)
+  .maybeSingle();
+
+ document.getElementById("chatUsername").textContent=
+  "@"+(user?.username||"Trader");
+
+ document.getElementById("chatList").classList.add("hidden");
+ document.getElementById("chatWindow").classList.remove("hidden");
+
+ await loadMessages();
+}
+
+async function loadMessages(){
+ const box=document.getElementById("messageList");
+
+ const {data,error}=await db
+  .from("messages")
+  .select("*")
+  .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeChatUser}),and(sender_id.eq.${activeChatUser},receiver_id.eq.${currentUser.id})`)
+  .order("created_at",{ascending:true});
+
+ if(error){
+  box.innerHTML="Unable to load messages.";
+  return;
+ }
+
+ box.innerHTML=(data||[]).map(m=>`
+  <div style="text-align:${m.sender_id===currentUser.id?"right":"left"};margin:10px">
+   <span style="background:#292929;padding:10px;border-radius:10px;display:inline-block">
+    ${escapeHTML(m.content)}
+   </span>
+  </div>
+ `).join("");
+
+ box.scrollTop=box.scrollHeight;
+}
+
+async function sendMessage(){
+ const input=document.getElementById("messageInput");
+ const content=input.value.trim();
+
+ if(!content || !activeChatUser)return;
+
+ const {error}=await db.from("messages").insert({
+  sender_id:currentUser.id,
+  receiver_id:activeChatUser,
+  content:content
+ });
+
+ if(error){
+  alert("Message not sent: "+error.message);
+  return;
+ }
+
+ input.value="";
+ await loadMessages();
+}
+
+function closeChat(){
+ activeChatUser=null;
+ document.getElementById("chatWindow").classList.add("hidden");
+ document.getElementById("chatList").classList.remove("hidden");
+ loadChats();
+}
+
+async function toggleBlock(){
+ if(!activeChatUser)return;
+
+ const {data:existing}=await db
+  .from("blocks")
+  .select("id")
+  .eq("blocker_id",currentUser.id)
+  .eq("blocked_id",activeChatUser)
+  .maybeSingle();
+
+ if(existing){
+  const {error}=await db.from("blocks")
+   .delete().eq("id",existing.id);
+
+  if(error){alert(error.message);return;}
+  alert("User unblocked.");
+ }else{
+  const {error}=await db.from("blocks").insert({
+   blocker_id:currentUser.id,
+   blocked_id:activeChatUser
+  });
+
+  if(error){alert(error.message);return;}
+  alert("User blocked.");
+ }
+
+ await loadChats();
+}
 </script>
 <!-- ABOUT FTW PAGE -->
 <section id="about" class="card hidden">
