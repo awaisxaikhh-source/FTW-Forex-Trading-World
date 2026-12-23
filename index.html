@@ -401,6 +401,34 @@ main{
     </div>
 
     <div id="messageList"></div>
+   
+<!-- FTW REPLY PREVIEW -->
+<div id="replyPreview"
+ style="
+  display:none;
+  background:#252525;
+  border-left:3px solid #c5a044;
+  padding:10px 12px;
+  margin-top:12px;
+  border-radius:10px;
+ ">
+
+ <div style="display:flex;justify-content:space-between;align-items:center">
+
+  <b style="color:#d6b45c">Replying to message</b>
+
+  <button onclick="cancelReply()"
+   style="background:none;color:#fff;border:0">
+   ✕
+  </button>
+
+ </div>
+
+ <p id="replyPreviewText"
+  style="margin:7px 0 0;color:#ccc;font-size:13px">
+ </p>
+
+</div>
 
     <div class="ftw-chat-composer">
 
@@ -1915,9 +1943,15 @@ const hiddenIds=new Set(
 const visibleMessages=(data||[]).filter(
  m=>!hiddenIds.has(m.id)
 );
+ const originalMessages = new Map(
+ (data || []).map(item => [item.id, item])
+);
  box.innerHTML=visibleMessages.map(m=>{
 
   const mine=m.sender_id===currentUser.id;
+  const repliedMessage = m.reply_to
+ ? originalMessages.get(m.reply_to)
+ : null;
 
   const time=new Date(m.created_at).toLocaleTimeString([],{
    hour:"2-digit",
@@ -1945,11 +1979,26 @@ const visibleMessages=(data||[]).filter(
      word-break:break-word;
     ">
 
-     <div style="
-      font-size:15px;
-      line-height:1.5;
-      white-space:pre-wrap;
-     ">${escapeHTML(m.content)}</div>
+     ${repliedMessage ? `
+ <div style="
+  background:#0002;
+  border-left:3px solid #fff;
+  padding:7px 9px;
+  margin-bottom:8px;
+  border-radius:6px;
+  font-size:12px;
+  opacity:.85;
+ ">
+  ${escapeHTML(repliedMessage.content)}
+ </div>
+` : ""}
+
+<div style="
+ font-size:15px;
+ line-height:1.5;
+ white-space:pre-wrap;
+">${escapeHTML(m.content)}</div>
+     
 
      <div style="
       text-align:right;
@@ -1968,6 +2017,95 @@ const visibleMessages=(data||[]).filter(
 }
 
 let selectedMessageId = null;
+ let replyingToMessageId = null;
+
+function replyToMessage(){
+
+ if(!selectedMessageId)return;
+
+ const messageId=selectedMessageId;
+
+ db.from("messages")
+  .select("content")
+  .eq("id",messageId)
+  .single()
+  .then(({data,error})=>{
+
+   if(error){
+    alert("Unable to load message.");
+    return;
+   }
+
+   replyingToMessageId=messageId;
+
+   document.getElementById("replyPreviewText").innerText=
+    data.content;
+
+   document.getElementById("replyPreview").style.display="block";
+
+   closeMessageMenu();
+
+   document.getElementById("messageInput").focus();
+  });
+}
+
+function cancelReply(){
+
+ replyingToMessageId=null;
+
+ document.getElementById("replyPreview").style.display="none";
+ document.getElementById("replyPreviewText").innerText="";
+}
+ async function forwardSelectedMessage(){
+
+ if(!selectedMessageId)return;
+
+ const {data:message,error}=await db
+  .from("messages")
+  .select("content")
+  .eq("id",selectedMessageId)
+  .single();
+
+ if(error){
+  alert("Unable to load message.");
+  return;
+ }
+
+ const username=prompt("Enter recipient's FTW username:");
+
+ if(!username || !username.trim())return;
+
+ const {data:profile,error:profileError}=await db
+  .from("profiles")
+  .select("id")
+  .eq("username",username.trim())
+  .single();
+
+ if(profileError || !profile){
+  alert("User not found.");
+  return;
+ }
+
+ if(profile.id===currentUser.id){
+  alert("You cannot forward a message to yourself.");
+  return;
+ }
+
+ const {error:sendError}=await db.from("messages").insert({
+  sender_id:currentUser.id,
+  receiver_id:profile.id,
+  content:message.content
+ });
+
+ if(sendError){
+  alert("Forward failed: "+sendError.message);
+  return;
+ }
+
+ closeMessageMenu();
+ alert("Message forwarded successfully!");
+ await loadChats();
+ }
 let selectedMessageMine = false;
 
 function showMessageMenu(event,messageId,mine){
@@ -2085,6 +2223,7 @@ async function editSelectedMessage(){
 }
 
 async function sendMessage(){
+
  const input=document.getElementById("messageInput");
  const content=input.value.trim();
 
@@ -2093,7 +2232,8 @@ async function sendMessage(){
  const {error}=await db.from("messages").insert({
   sender_id:currentUser.id,
   receiver_id:activeChatUser,
-  content:content
+  content:content,
+  reply_to:replyingToMessageId
  });
 
  if(error){
@@ -2102,12 +2242,16 @@ async function sendMessage(){
  }
 
  input.value="";
+
+ cancelReply();
+
  await loadMessages();
-await loadChats();
+ await loadChats();
 }
 
 function closeChat(){
  activeChatUser=null;
+ cancelReply();
  document.getElementById("chatWindow").classList.add("hidden");
  document.getElementById("chatList").classList.remove("hidden");
  loadChats();
