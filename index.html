@@ -1932,7 +1932,14 @@ const {data:hiddenMessages,error:hiddenError}=await db
  .eq("user_id",currentUser.id);
 
 if(hiddenError){
- box.textContent="Unable to load hidden messages.";
+ console.error("Hidden Messages Error:",hiddenError);
+
+ box.innerHTML=`
+  <div style="color:#ff7777;padding:20px;text-align:center">
+   Hidden Messages Error:
+   ${escapeHTML(hiddenError.message)}
+  </div>
+ `;
  return;
 }
 
