@@ -422,6 +422,64 @@ main{
 
   </div>
 
+<!-- FTW MESSAGE OPTIONS -->
+<div id="messageOptions"
+ style="
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  background:#0009;
+  align-items:center;
+  justify-content:center;
+  padding:25px;
+ "
+ onclick="if(event.target===this)closeMessageMenu()">
+
+ <div style="
+  width:100%;
+  max-width:320px;
+  background:#202020;
+  border:1px solid #444;
+  border-radius:20px;
+  padding:18px;
+ ">
+
+  <h3 style="color:#d6b45c;margin-top:0">
+   Message Options
+  </h3>
+
+  <button onclick="replyToMessage()" style="width:100%;margin:5px 0">
+   ↩️ Reply
+  </button>
+
+  <button id="editMessageOption" onclick="editSelectedMessage()" style="width:100%;margin:5px 0">
+   ✏️ Edit
+  </button>
+
+  <button onclick="forwardSelectedMessage()" style="width:100%;margin:5px 0">
+   ➡️ Forward
+  </button>
+
+  <button onclick="copySelectedMessage()" style="width:100%;margin:5px 0">
+   📋 Copy
+  </button>
+
+  <button id="unsendMessageOption" onclick="unsendSelectedMessage()" style="width:100%;margin:5px 0;background:#783b42">
+   ↩️ Unsend for everyone
+  </button>
+
+  <button onclick="deleteSelectedMessage()" style="width:100%;margin:5px 0;background:#783b42">
+   🗑️ Delete for me
+  </button>
+
+  <button onclick="closeMessageMenu()" style="width:100%;margin-top:12px;background:#444">
+   Cancel
+  </button>
+
+ </div>
+</div>
+
 </section>
 
 <section id="publicProfile" class="card hidden">
@@ -1840,8 +1898,24 @@ async function loadMessages(){
   `;
   return;
  }
+const {data:hiddenMessages,error:hiddenError}=await db
+ .from("message_deletions")
+ .select("message_id")
+ .eq("user_id",currentUser.id);
 
- box.innerHTML=(data||[]).map(m=>{
+if(hiddenError){
+ box.textContent="Unable to load hidden messages.";
+ return;
+}
+
+const hiddenIds=new Set(
+ (hiddenMessages||[]).map(m=>m.message_id)
+);
+
+const visibleMessages=(data||[]).filter(
+ m=>!hiddenIds.has(m.id)
+);
+ box.innerHTML=visibleMessages.map(m=>{
 
   const mine=m.sender_id===currentUser.id;
 
@@ -1858,7 +1932,9 @@ async function loadMessages(){
     padding:0 3px;
    ">
 
-    <div style="
+    <div
+ oncontextmenu="showMessageMenu(event,'${m.id}',${mine}); return false;"
+ style="
      max-width:82%;
      min-width:65px;
      padding:11px 14px 7px;
@@ -1889,6 +1965,123 @@ async function loadMessages(){
  }).join("");
 
  box.scrollTop=box.scrollHeight;
+}
+
+let selectedMessageId = null;
+let selectedMessageMine = false;
+
+function showMessageMenu(event,messageId,mine){
+
+ event.preventDefault();
+
+ selectedMessageId=messageId;
+ selectedMessageMine=mine;
+
+ document.getElementById("editMessageOption").style.display=
+  mine?"block":"none";
+
+ document.getElementById("unsendMessageOption").style.display=
+  mine?"block":"none";
+
+ document.getElementById("messageOptions").style.display="flex";
+}
+
+function closeMessageMenu(){
+ document.getElementById("messageOptions").style.display="none";
+ selectedMessageId=null;
+ selectedMessageMine=false;
+}
+
+async function copySelectedMessage(){
+
+ const {data,error}=await db.from("messages")
+  .select("content")
+  .eq("id",selectedMessageId)
+  .single();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ await navigator.clipboard.writeText(data.content);
+ closeMessageMenu();
+ alert("Message copied!");
+}
+
+async function deleteSelectedMessage(){
+
+ if(!selectedMessageId)return;
+
+ if(!confirm("Delete this message for yourself?"))return;
+
+ const {error}=await db.from("message_deletions")
+  .insert({
+   message_id:selectedMessageId,
+   user_id:currentUser.id
+  });
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ closeMessageMenu();
+ await loadMessages();
+}
+
+async function unsendSelectedMessage(){
+
+ if(!selectedMessageId || !selectedMessageMine)return;
+
+ if(!confirm("Unsend this message for everyone?"))return;
+
+ const {error}=await db.from("messages")
+  .delete()
+  .eq("id",selectedMessageId)
+  .eq("sender_id",currentUser.id);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ closeMessageMenu();
+ await loadMessages();
+ await loadChats();
+}
+
+async function editSelectedMessage(){
+
+ if(!selectedMessageId || !selectedMessageMine)return;
+
+ const {data:message,error}=await db.from("messages")
+  .select("content")
+  .eq("id",selectedMessageId)
+  .eq("sender_id",currentUser.id)
+  .single();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ const updated=prompt("Edit your message:",message.content);
+
+ if(updated===null || !updated.trim())return;
+
+ const {error:updateError}=await db.from("messages")
+  .update({content:updated.trim()})
+  .eq("id",selectedMessageId)
+  .eq("sender_id",currentUser.id);
+
+ if(updateError){
+  alert(updateError.message);
+  return;
+ }
+
+ closeMessageMenu();
+ await loadMessages();
 }
 
 async function sendMessage(){
