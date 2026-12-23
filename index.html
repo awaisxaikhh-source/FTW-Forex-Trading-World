@@ -181,33 +181,67 @@ main{
   <button onclick="createPost()">Publish Post</button>
  </section>
 
- <section id="profile" class="card hidden">
-  <h2>My Profile</h2>
-  <button class="secondary" onclick="logout()">
-  Logout
-  </button>
+ 
+<section id="profile" class="card hidden">
 
-  <div style="text-align:center">
-   <img id="myAvatar"
- src="https://placehold.co/120x120?text=FTW"
- onclick="document.getElementById('avatarFile').click()"
- style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:2px solid #c5a044;cursor:pointer">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 id="profileTitle">FTW Trader</h2>
+    <button class="secondary" onclick="logout()">Logout</button>
+  </div>
 
-<p style="color:#c5a044">📷 Tap to change profile picture</p>
+  <div style="display:flex;align-items:center;gap:22px;margin:22px 0">
 
-    <br><br>
+    <img id="myAvatar"
+      src="https://placehold.co/120x120?text=FTW"
+      onclick="document.getElementById('avatarFile').click()"
+      style="width:105px;height:105px;border-radius:50%;object-fit:cover;border:2px solid #c5a044;cursor:pointer">
+
+    <div style="display:flex;justify-content:space-around;flex:1;text-align:center;gap:8px">
+
+      <div>
+        <h3 id="myPostCount">0</h3>
+        <small>Posts</small>
+      </div>
+
+      <div>
+        <h3 id="myFollowerCount">0</h3>
+        <small>Followers</small>
+      </div>
+
+      <div>
+        <h3 id="myFollowingCount">0</h3>
+        <small>Following</small>
+      </div>
+
+    </div>
+  </div>
+
+  <div style="margin:15px 0">
+    <b id="myProfileName">FTW Trader</b>
+    <p id="myBioText">Welcome to FTW Global Trading Community.</p>
+  </div>
+
+  <button class="secondary" onclick="toggleProfileEdit()"
+    style="width:100%">Edit Profile</button>
+
+  <div id="profileEditForm" style="display:none;margin-top:15px">
+
+    <p style="color:#c5a044">📷 Change Profile Picture</p>
+
     <input type="file" id="avatarFile" accept="image/*">
     <input id="myUsername" placeholder="Username">
     <textarea id="myBio" placeholder="Your bio"></textarea>
+
     <button onclick="saveProfile()">Save Profile</button>
 
-    <p id="myFollowStats">Followers: 0 | Following: 0</p>
   </div>
 
-  <h3>My Posts</h3>
-<div id="myPosts"></div>
+  <h3 style="margin-top:25px">My Posts</h3>
+
+  <div id="myPosts"></div>
 
 </section>
+
 
 <section id="notifications" class="card hidden">
 
@@ -391,36 +425,49 @@ function showPage(page){
  }
 }
  
+
 async function loadProfile(){
-const {data,error}=await db.from("profiles")
-.select("*").eq("id",currentUser.id).maybeSingle();
 
-if(error){
-status("Profile error: "+error.message);
-return;
-}
+ const {data,error}=await db.from("profiles")
+  .select("*")
+  .eq("id",currentUser.id)
+  .maybeSingle();
 
-document.getElementById("myUsername").value=data?.username||"";
-document.getElementById("myBio").value=data?.bio||"";
+ if(error){
+  status("Profile error: "+error.message);
+  return;
+ }
 
-document.getElementById("myAvatar").src=
-data?.avatar_url||"https://placehold.co/120x120?text=FTW";
- document.getElementById("navAvatar").src=
-data?.avatar_url||"https://placehold.co/40x40?text=FTW";
+ const username=data?.username||"FTW Trader";
+ const avatar=data?.avatar_url||"https://placehold.co/120x120?text=FTW";
+ const bio=data?.bio||"Welcome to FTW Global Trading Community.";
 
-document.getElementById("navUsername").innerText=
-data?.username||"Profile"; 
+ document.getElementById("myUsername").value=data?.username||"";
+ document.getElementById("myBio").value=data?.bio||"";
 
-const {count:followers}=await db.from("follows")
-.select("*",{count:"exact",head:true})
-.eq("following_id",currentUser.id);
+ document.getElementById("myAvatar").src=avatar;
+ document.getElementById("navAvatar").src=avatar;
+ document.getElementById("navUsername").innerText=username;
 
-const {count:following}=await db.from("follows")
-.select("*",{count:"exact",head:true})
-.eq("follower_id",currentUser.id);
+ document.getElementById("profileTitle").innerText="@"+username;
+ document.getElementById("myProfileName").innerText=username;
+ document.getElementById("myBioText").innerText=bio;
 
-document.getElementById("myFollowStats").innerText=
-"Followers: "+(followers||0)+" | Following: "+(following||0);
+ const {count:posts}=await db.from("posts")
+  .select("*",{count:"exact",head:true})
+  .eq("user_id",currentUser.id);
+
+ const {count:followers}=await db.from("follows")
+  .select("*",{count:"exact",head:true})
+  .eq("following_id",currentUser.id);
+
+ const {count:following}=await db.from("follows")
+  .select("*",{count:"exact",head:true})
+  .eq("follower_id",currentUser.id);
+
+ document.getElementById("myPostCount").innerText=posts||0;
+ document.getElementById("myFollowerCount").innerText=followers||0;
+ document.getElementById("myFollowingCount").innerText=following||0;
 }
 
 
@@ -487,9 +534,11 @@ async function saveProfile(){
    return;
   }
 
-  await loadProfile();
+    await loadProfile();
 
   document.getElementById("avatarFile").value="";
+
+  document.getElementById("profileEditForm").style.display="none";
 
   alert("Your FTW profile has been saved successfully!");
 
@@ -1373,8 +1422,16 @@ async function followPublicUser(userId,isFollowing){
 }
 
 
+function toggleProfileEdit(){
+ const form=document.getElementById("profileEditForm");
+
+ form.style.display=
+  form.style.display==="none" ? "block" : "none";
+}
+
 
 async function loadMyPosts(){
+
  const box=document.getElementById("myPosts");
 
  const {data:posts,error}=await db.from("posts")
@@ -1392,7 +1449,13 @@ async function loadMyPosts(){
   return;
  }
 
- let html="";
+ let html=`
+  <div style="
+   display:grid;
+   grid-template-columns:repeat(3,minmax(0,1fr));
+   gap:3px;
+  ">
+ `;
 
  for(const p of posts){
 
@@ -1402,36 +1465,85 @@ async function loadMyPosts(){
    db.from("post_views").select("*",{count:"exact",head:true}).eq("post_id",p.id)
   ]);
 
+  const isVideo=p.image_url &&
+   /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url);
+
   html+=`
-   <div class="post" style="margin:12px 0;padding:12px;border-bottom:1px solid #444">
+   <div style="
+    min-width:0;
+    background:#181818;
+    border:1px solid #333;
+    overflow:hidden;
+   ">
 
-    ${p.content ? `<p>${escapeHTML(p.content)}</p>` : ""}
+    <div style="
+     width:100%;
+     aspect-ratio:1/1;
+     background:#242424;
+     position:relative;
+     overflow:hidden;
+    ">
 
-    ${p.image_url ? (
-     /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url)
-     ? `<video src="${escapeHTML(p.image_url)}" controls playsinline style="width:100%;max-height:300px;border-radius:10px"></video>`
-     : `<img src="${escapeHTML(p.image_url)}" style="width:100%;max-height:300px;object-fit:contain;border-radius:10px">`
-    ) : ""}
+     ${p.image_url ? (
+      isVideo
+      ? `<video src="${escapeHTML(p.image_url)}"
+          controls playsinline
+          style="width:100%;height:100%;object-fit:cover"></video>`
+      : `<img src="${escapeHTML(p.image_url)}"
+          style="width:100%;height:100%;object-fit:cover">`
+     ) : `
+      <div style="
+       padding:12px;
+       height:100%;
+       display:flex;
+       align-items:center;
+       justify-content:center;
+       text-align:center;
+       color:#fff;
+       font-size:12px;
+       overflow:hidden;
+      ">
+       ${escapeHTML(p.content||"FTW Post")}
+      </div>
+     `}
 
-    <p>
-     ❤️ ${likes.count??0} Likes |
-     💬 ${comments.count??0} Comments |
-     👁️ ${views.count??0} Views
-    </p>
+    </div>
 
-    <small>${new Date(p.created_at).toLocaleString()}</small>
+    <div style="
+     padding:6px 3px;
+     text-align:center;
+     font-size:11px;
+     color:#d6b44c;
+     word-break:break-word;
+    ">
+     ❤️ ${likes.count??0}
+     💬 ${comments.count??0}
+     👁️ ${views.count??0}
+    </div>
 
-    <div style="display:flex;gap:10px;margin-top:12px">
-     <button onclick="editMyPost('${p.id}')">✏️ Edit</button>
-     <button onclick="deleteMyPost('${p.id}')" style="background:#b3261e;color:white">🗑️ Delete</button>
+    <div style="display:flex;gap:3px;padding:3px">
+
+     <button onclick="editMyPost('${p.id}')"
+      style="flex:1;padding:6px 2px;font-size:11px">
+      ✏️
+     </button>
+
+     <button onclick="deleteMyPost('${p.id}')"
+      style="flex:1;padding:6px 2px;font-size:11px;background:#b3261e">
+      🗑️
+     </button>
+
     </div>
 
    </div>
   `;
  }
 
+ html+="</div>";
+
  box.innerHTML=html;
 }
+
 
 async function deleteMyPost(postId){
  if(!confirm("Are you sure you want to delete this post?")) return;
