@@ -964,10 +964,10 @@ async function toggleLike(postId,isLiked,location="feed"){
   ?"Hide replies"
   :"View "+count+" replies";
  }
+
 async function loadComments(postId,location="feed"){
 
  const prefix=location==="public"?"public-":"";
-
  const target=document.getElementById(prefix+"comments-"+postId);
 
  if(!target)return;
@@ -999,52 +999,80 @@ async function loadComments(postId,location="feed"){
  target.innerHTML=roots.map(c=>{
 
   const replies=(data||[]).filter(r=>r.parent_id===c.id);
-
   const replyCount=replies.length;
 
   return `
-   <div class="card" style="margin:8px 0;padding:12px">
+   <div style="padding:12px 4px;margin:8px 0">
 
-    <b>@${escapeHTML(names[c.user_id]||"Trader")}</b>
+    <div style="background:#242424;padding:12px 15px;border-radius:16px;display:inline-block;max-width:95%">
 
-    <p>${escapeHTML(c.content)}</p>
+     <b style="color:#d6b44c;font-size:14px">
+      @${escapeHTML(names[c.user_id]||"Trader")}
+     </b>
 
-    ${replyCount>0?`
-     <button
-      data-count="${replyCount}"
-      onclick="toggleCommentReplies('${prefix}replies-${c.id}',this)">
-      View ${replyCount} replies
+     <p style="margin:7px 0 2px;word-break:break-word">
+      ${escapeHTML(c.content)}
+     </p>
+
+    </div>
+
+    <div style="display:flex;align-items:center;gap:22px;margin:7px 0 5px 12px">
+
+     <button type="button"
+      style="background:none;border:0;color:#aaa;padding:3px;font-size:13px;font-weight:bold"
+      onclick="toggleReplyBox('${prefix}replyBox-${c.id}')">
+      Reply
      </button>
 
-     <div id="${prefix}replies-${c.id}"
-      style="display:none;margin-left:15px">
+     ${replyCount>0?`
+      <button type="button"
+       style="background:none;border:0;color:#aaa;padding:3px;font-size:13px;font-weight:bold"
+       onclick="toggleCommentReplies('${prefix}replies-${c.id}',this)">
+       View ${replyCount} replies
+      </button>
+     `:""}
 
-      ${replies.map(r=>`
-       <div style="margin:10px 0;padding:10px;
-        border-left:3px solid #c5a044">
+    </div>
 
-        <b>@${escapeHTML(names[r.user_id]||"Trader")}</b>
+    <div id="${prefix}replies-${c.id}"
+     style="display:none;margin-left:28px;border-left:2px solid #555;padding-left:12px">
 
-        <p>${escapeHTML(r.content)}</p>
+     ${replies.map(r=>`
+      <div style="margin:10px 0">
+
+       <div style="background:#242424;padding:10px 13px;border-radius:15px;display:inline-block;max-width:100%">
+
+        <b style="color:#d6b44c;font-size:13px">
+         @${escapeHTML(names[r.user_id]||"Trader")}
+        </b>
+
+        <p style="margin:6px 0 0;word-break:break-word">
+         ${escapeHTML(r.content)}
+        </p>
 
        </div>
-      `).join("")}
+
+      </div>
+     `).join("")}
+
+    </div>
+
+    <div id="${prefix}replyBox-${c.id}"
+     style="display:none;margin:10px 0 10px 12px">
+
+     <div style="display:flex;gap:7px;align-items:center">
+
+      <input id="${prefix}replyInput-${c.id}"
+       placeholder="Write a reply..."
+       style="flex:1;min-width:0;border-radius:25px;padding:12px 15px">
+
+      <button type="button"
+       style="border-radius:50%;width:42px;height:42px;padding:0"
+       onclick="addReply('${postId}','${c.id}','${location}')">
+       ➤
+      </button>
 
      </div>
-    `:""}
-
-    <button onclick="toggleReplyBox('${prefix}replyBox-${c.id}')">
-     ↩️ Reply
-    </button>
-
-    <div id="${prefix}replyBox-${c.id}" style="display:none">
-
-     <input id="${prefix}replyInput-${c.id}"
-      placeholder="Write a reply...">
-
-     <button onclick="addReply('${postId}','${c.id}','${location}')">
-      Send Reply
-     </button>
 
     </div>
 
@@ -1054,15 +1082,23 @@ async function loadComments(postId,location="feed"){
  }).join("");
 
  target.innerHTML+=`
-  <input id="${prefix}comment-${postId}"
-   placeholder="Write a comment...">
+  <div style="display:flex;gap:8px;align-items:center;margin:12px 0">
 
-  <button onclick="addComment('${postId}','${location}')">
-   Send
-  </button>
+   <input id="${prefix}comment-${postId}"
+    placeholder="Write a comment..."
+    style="flex:1;min-width:0;border-radius:25px;padding:13px 16px">
+
+   <button type="button"
+    style="border-radius:50%;width:44px;height:44px;padding:0"
+    onclick="addComment('${postId}','${location}')">
+    ➤
+   </button>
+
+  </div>
  `;
 
 }
+
 async function addComment(postId,location="feed"){
  const prefix=location==="public"?"public-":"";
  const input=document.getElementById(prefix+"comment-"+postId);
@@ -1337,6 +1373,7 @@ async function followPublicUser(userId,isFollowing){
 }
 
 
+
 async function loadMyPosts(){
  const box=document.getElementById("myPosts");
 
@@ -1371,14 +1408,10 @@ async function loadMyPosts(){
     ${p.content ? `<p>${escapeHTML(p.content)}</p>` : ""}
 
     ${p.image_url ? (
- /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url)
- ? `<video src="${escapeHTML(p.image_url)}"
-     controls playsinline
-     style="width:100%;max-height:300px;border-radius:10px">
-    </video>`
- : `<img src="${escapeHTML(p.image_url)}"
-     style="width:100%;max-height:300px;object-fit:contain;border-radius:10px">`
-) : ""}
+     /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url)
+     ? `<video src="${escapeHTML(p.image_url)}" controls playsinline style="width:100%;max-height:300px;border-radius:10px"></video>`
+     : `<img src="${escapeHTML(p.image_url)}" style="width:100%;max-height:300px;object-fit:contain;border-radius:10px">`
+    ) : ""}
 
     <p>
      ❤️ ${likes.count??0} Likes |
@@ -1387,6 +1420,12 @@ async function loadMyPosts(){
     </p>
 
     <small>${new Date(p.created_at).toLocaleString()}</small>
+
+    <div style="display:flex;gap:10px;margin-top:12px">
+     <button onclick="editMyPost('${p.id}')">✏️ Edit</button>
+     <button onclick="deleteMyPost('${p.id}')" style="background:#b3261e;color:white">🗑️ Delete</button>
+    </div>
+
    </div>
   `;
  }
@@ -1394,16 +1433,53 @@ async function loadMyPosts(){
  box.innerHTML=html;
 }
 
+async function deleteMyPost(postId){
+ if(!confirm("Are you sure you want to delete this post?")) return;
 
-db.auth.getSession().then(async({data,error})=>{
- if(error){status(error.message);return;}
- if(data.session){
-  currentUser=data.session.user;
-  await startApp();
- }else{
-  status("Welcome. Create an account or log in.");
+ const {error}=await db.from("posts")
+  .delete()
+  .eq("id",postId)
+  .eq("user_id",currentUser.id);
+
+ if(error){
+  alert(error.message);
+  return;
  }
-});
+
+ alert("Post deleted successfully!");
+ await loadMyPosts();
+}
+
+async function editMyPost(postId){
+ const {data:post,error}=await db.from("posts")
+  .select("*")
+  .eq("id",postId)
+  .eq("user_id",currentUser.id)
+  .single();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ const newContent=prompt("Edit your post:",post.content || "");
+
+ if(newContent===null) return;
+
+ const {error:updateError}=await db.from("posts")
+  .update({content:newContent})
+  .eq("id",postId)
+  .eq("user_id",currentUser.id);
+
+ if(updateError){
+  alert(updateError.message);
+  return;
+ }
+
+ alert("Post updated successfully!");
+ await loadMyPosts();
+}
+
  let activeChatUser = null;
 
 async function loadChats(){
