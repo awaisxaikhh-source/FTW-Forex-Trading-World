@@ -1617,6 +1617,13 @@ async function toggleBlock(){
  await updateBlockButton();
 await loadChats();
 }
+ if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("FTW Service Worker Registered"))
+      .catch(error => console.log("Service Worker Error:", error));
+  });
+ }
 </script>
 <!-- ABOUT FTW PAGE -->
 <section id="about" class="card hidden">
