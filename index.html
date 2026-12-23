@@ -539,6 +539,34 @@ const SUPABASE_KEY = "sb_publishable_GeE2G-v8ASbycFMrc3LRqQ_3MB0qLxg";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null;
+ async function restoreSession(){
+
+ status("Checking saved login...");
+
+ const {data,error}=await db.auth.getSession();
+
+ if(error){
+  status("Session error: "+error.message);
+  return;
+ }
+
+ if(data.session && data.session.user){
+
+  currentUser=data.session.user;
+
+  await startApp();
+
+ }else{
+
+  currentUser=null;
+
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("auth").classList.remove("hidden");
+
+  status("Please login to FTW.");
+
+ }
+ }
 
 function status(message){
  document.getElementById("status").textContent=message;
@@ -1459,10 +1487,11 @@ async function searchUsers(){
 
     <p>${escapeHTML(p.bio||"FTW Trader")}</p>
 
-    <button class="${isFollowing?"secondary":""}"
-     onclick="followPublicUser('${p.id}',${isFollowing})"
-     ${isFollowing?"Following":"Follow"}
-    </button>
+    <button
+ class="${isFollowing?"secondary":""}"
+ onclick="followPublicUser('${p.id}',${isFollowing})">
+ ${isFollowing?"Following":"Follow"}
+</button>
    </div>`;
  }).join("");
 }
@@ -1932,19 +1961,11 @@ const {data:hiddenMessages,error:hiddenError}=await db
  .eq("user_id",currentUser.id);
 
 if(hiddenError){
- console.error("Hidden Messages Error:",hiddenError);
-
- box.innerHTML=`
-  <div style="color:#ff7777;padding:20px;text-align:center">
-   Hidden Messages Error:
-   ${escapeHTML(hiddenError.message)}
-  </div>
- `;
- return;
+  console.error("Hidden Messages Error:",hiddenError);
 }
 
-const hiddenIds=new Set(
- (hiddenMessages||[]).map(m=>m.message_id)
+const hiddenIds = new Set(
+ (hiddenMessages || []).map(m => m.message_id)
 );
 
 const visibleMessages=(data||[]).filter(
@@ -2320,6 +2341,7 @@ await loadChats();
       .catch(error => console.log("Service Worker Error:", error));
   });
  }
+ restoreSession();
 </script>
 <!-- ABOUT FTW PAGE -->
 <section id="about" class="card hidden">
