@@ -655,7 +655,7 @@ async function startApp(){
 }
 
 function showPage(page){
- ["home","explore","create","profile","publicProfile","notifications","about","messages"].forEach(p=>{
+ ["home","explore","create","profile","publicProfile","notifications","about","messages","aiHub"].forEach(p=>{
   const section = document.getElementById(p);
   if(section) section.classList.toggle("hidden",p!==page);
  });
