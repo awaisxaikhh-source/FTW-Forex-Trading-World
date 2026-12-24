@@ -201,33 +201,27 @@ main{
 </section>
 
 <section id="app" class="hidden">
- <nav>
+ 
+<nav>
   <button onclick="showPage('home')">
     🏠<br>Home
   </button>
-  
-<button onclick="showPage('liveMarket')">
-  📈 LIVE MARKET
-</button>
 
-  <button onclick="showPage('explore')">
-    🔍<br>Search
+  <button onclick="showPage('liveMarket')">
+    📈<br>LIVE MARKET
   </button>
 
-  <button onclick="showPage('messages')">
-    💬<br>Message
+  <button onclick="showPage('trust'); loadVerificationStatus()">
+    🛡️<br>Trust
   </button>
-  
-<button onclick="showPage('trust'); loadVerificationStatus()">
-  🛡️<br>Trust
-</button>
 
   <button onclick="showPage('profile')" class="nav-profile">
     <img id="navAvatar"
-     src="https://placehold.co/40x40?text=FTW">
+      src="https://placehold.co/40x40?text=FTW">
     <span id="navUsername">Profile</span>
   </button>
- </nav>
+</nav>
+
 
  <section id="home" class="card">
 
