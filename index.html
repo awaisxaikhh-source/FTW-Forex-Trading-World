@@ -256,6 +256,16 @@ main{
   <h3 style="margin-top:25px">My Posts</h3>
 
   <div id="myPosts"></div>
+ <div id="myPostDetail" class="hidden">
+
+  <button class="secondary"
+   onclick="closeMyPost()">
+   ← Back to My Profile
+  </button>
+
+  <div id="myPostDetailContent"></div>
+
+ </div>
 
 </section>
 
@@ -1738,6 +1748,7 @@ async function loadMyPosts(){
  `;
 
  for(const p of posts){
+  const openPostClick = `onclick="openMyPost('${p.id}')"`;
 
   const [likes,comments,views]=await Promise.all([
    db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id),
@@ -1767,10 +1778,12 @@ async function loadMyPosts(){
      ${p.image_url ? (
       isVideo
       ? `<video src="${escapeHTML(p.image_url)}"
-          controls playsinline
-          style="width:100%;height:100%;object-fit:cover"></video>`
+          playsinline
+          onclick="openMyPost('${p.id}')"
+          style="width:100%;height:100%;object-fit:cover;cursor:pointer"></video>`
       : `<img src="${escapeHTML(p.image_url)}"
-          style="width:100%;height:100%;object-fit:cover">`
+          onclick="openMyPost('${p.id}')"
+          style="width:100%;height:100%;object-fit:cover;cursor:pointer">`
      ) : `
       <div style="
        padding:12px;
@@ -1829,6 +1842,81 @@ async function loadMyPosts(){
  html+="</div>";
 
  box.innerHTML=html;
+}
+
+async function openMyPost(postId){
+
+ const box=document.getElementById("myPostDetailContent");
+ const grid=document.getElementById("myPosts");
+ const detail=document.getElementById("myPostDetail");
+
+ if(!box || !grid || !detail)return;
+
+ grid.classList.add("hidden");
+ detail.classList.remove("hidden");
+ box.textContent="Loading post...";
+
+ const {data:p,error}=await db
+  .from("posts")
+  .select("*")
+  .eq("id",postId)
+  .eq("user_id",currentUser.id)
+  .single();
+
+ if(error || !p){
+  box.textContent="Post not found.";
+  return;
+ }
+
+ const [likes,comments,views]=await Promise.all([
+  db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+  db.from("comments").select("*",{count:"exact",head:true}).eq("post_id",p.id),
+  db.from("post_views").select("*",{count:"exact",head:true}).eq("post_id",p.id)
+ ]);
+
+ const isVideo=p.image_url &&
+  /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url);
+
+ box.innerHTML=`
+  <div class="post">
+
+   <h3 style="color:#d6b45c">My Post</h3>
+
+   <p>${escapeHTML(p.content||"")}</p>
+
+   <small>
+    ${p.created_at?new Date(p.created_at).toLocaleString():""}
+   </small>
+
+   ${p.image_url ? (
+    isVideo
+    ? `<video src="${escapeHTML(p.image_url)}"
+        controls playsinline
+        style="width:100%;border-radius:10px"></video>`
+    : `<img src="${escapeHTML(p.image_url)}"
+        style="width:100%;border-radius:10px">`
+   ) : ""}
+
+   <p>
+    ❤️ ${likes.count??0} Likes |
+    💬 ${comments.count??0} Comments |
+    👁️ ${views.count??0} Views
+   </p>
+
+   <button class="secondary"
+    onclick="togglePostComments('${p.id}','my')">
+    💬 Comments
+   </button>
+
+   <div id="my-comments-${p.id}" style="display:none"></div>
+
+  </div>
+ `;
+}
+
+function closeMyPost(){
+ document.getElementById("myPostDetail").classList.add("hidden");
+ document.getElementById("myPosts").classList.remove("hidden");
 }
 
 
