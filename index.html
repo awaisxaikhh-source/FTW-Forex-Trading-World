@@ -752,21 +752,35 @@ async function startApp(){
  showPage("home");
 }
 
+
 function showPage(page){
- ["home","explore","create","profile","publicProfile","notifications","about","messages","aiHub"].forEach(p=>{
+
+ ["home","explore","create","profile","publicProfile",
+  "notifications","about","messages","aiHub","trust"]
+ .forEach(p=>{
+
   const section = document.getElementById(p);
-  if(section) section.classList.toggle("hidden",p!==page);
+
+  if(section){
+   section.classList.toggle("hidden",p!==page);
+  }
+
  });
 
  if(page==="home")loadFeed();
+
  if(page==="notifications")loadNotifications();
+
  if(page==="messages")loadChats();
+
+ if(page==="trust")loadVerificationStatus();
 
  if(page==="profile"){
   loadProfile();
   loadMyPosts();
  }
 }
+
  
 
 async function loadProfile(){
