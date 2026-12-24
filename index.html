@@ -83,49 +83,109 @@ main{
 </style>
 </head>
 <body>
+
 <header style="position:relative">
 
- <div class="logo">FTW</div>
+  <!-- SEARCH & MESSAGES -->
+  <div style="
+    position:absolute;
+    left:12px;
+    top:12px;
+    display:flex;
+    gap:9px;
+    z-index:20;
+  ">
 
- <div class="tag">
-  FOREX TRADING WORLD • GLOBAL TRADING COMMUNITY
- </div>
+    <button onclick="showPage('explore')"
+      style="
+        width:42px;height:42px;padding:0;
+        border:1px solid #c5a044;
+        border-radius:14px;
+        background:linear-gradient(145deg,#29251b,#090909);
+        color:#e4c36b;
+        box-shadow:0 0 14px #c5a04435;
+      ">
+      <svg width="21" height="21" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round">
+        <circle cx="10.8" cy="10.8" r="6.8"/>
+        <path d="m16 16 5 5"/>
+      </svg>
+    </button>
 
- <button onclick="showPage('about')"
- style="
- position:absolute;
- right:12px;
- top:12px;
- width:38px;
- height:38px;
- padding:0;
- border:1px solid #c5a044;
- border-radius:50%;
- background:#111;
- color:#d6b45c;
- font-size:19px;
- ">
- ℹ️
- </button>
- <button onclick="showPage('aiHub')"
- style="
- position:absolute;
- right:12px;
- top:58px;
- width:38px;
- height:32px;
- padding:0;
- border:1px solid #c5a044;
- border-radius:10px;
- background:#111;
- color:#d6b45c;
- font-size:13px;
- font-weight:bold;
- ">
- AI
- </button>
+    <button onclick="showPage('messages')"
+      style="
+        width:42px;height:42px;padding:0;
+        border:1px solid #c5a044;
+        border-radius:14px;
+        background:linear-gradient(145deg,#29251b,#090909);
+        color:#e4c36b;
+        box-shadow:0 0 14px #c5a04435;
+      ">
+      <svg width="21" height="21" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z"/>
+        <path d="M8 12h.01M12 12h.01M16 12h.01"/>
+      </svg>
+    </button>
+
+  </div>
+
+  <div class="logo">FTW</div>
+
+  <div class="tag">
+    FOREX TRADING WORLD • GLOBAL TRADING COMMUNITY
+  </div>
+
+  
+<!-- PREMIUM ABOUT BUTTON -->
+<button onclick="showPage('about')"
+  title="About FTW"
+  style="
+    position:absolute;
+    right:12px;
+    top:12px;
+    width:42px;
+    height:42px;
+    padding:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:1px solid #d6b45c;
+    border-radius:14px;
+    background:linear-gradient(145deg,#29251b,#090909);
+    color:#e4c36b;
+    box-shadow:
+      inset 0 1px 2px #ffffff18,
+      0 4px 12px #00000099,
+      0 0 14px #c5a04435;
+  ">
+  <svg width="21" height="21" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 11v5"/>
+    <path d="M12 8h.01"/>
+  </svg>
+</button>
+
+
+  <!-- AI HUB -->
+  <button onclick="showPage('aiHub')"
+    style="
+      position:absolute;right:12px;top:58px;
+      width:38px;height:32px;padding:0;
+      border:1px solid #c5a044;
+      border-radius:10px;
+      background:#111;color:#d6b45c;
+      font-size:13px;font-weight:bold;
+    ">
+    AI
+  </button>
 
 </header>
+
 
 <main>
 <div id="status">Connecting to FTW...</div>
