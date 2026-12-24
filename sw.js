@@ -1,4 +1,4 @@
-const CACHE_NAME = "ftw-v2";
+const CACHE_NAME = "ftw-v3";
 
 const FILES_TO_CACHE = [
   "./",
@@ -34,9 +34,17 @@ self.addEventListener("fetch", event => {
     new URL(event.request.url).origin === self.location.origin
   ) {
     event.respondWith(
-      caches.match(event.request).then(cached =>
-        cached || fetch(event.request)
-      )
+      fetch(event.request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache =>
+              cache.put(event.request, copy)
+            );
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
     );
   }
 });
