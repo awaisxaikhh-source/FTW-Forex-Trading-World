@@ -153,6 +153,10 @@ main{
   <button onclick="showPage('messages')">
     💬<br>Message
   </button>
+  
+<button onclick="showPage('trust'); loadVerificationStatus()">
+  🛡️<br>Trust
+</button>
 
   <button onclick="showPage('profile')" class="nav-profile">
     <img id="navAvatar"
@@ -279,6 +283,90 @@ main{
   </div>
 
 </section>
+ 
+<!-- FTW TRUST CENTER -->
+
+<section id="trust" class="card hidden">
+
+  <h2 style="color:#d6b45c">
+    🛡️ FTW Trust Center
+  </h2>
+
+  <p style="color:#aaa">
+    Build your credibility. Prove your trading experience.
+  </p>
+
+  <div style="
+    background:#171717;
+    border:1px solid #c5a044;
+    border-radius:14px;
+    padding:16px;
+    margin:18px 0;
+  ">
+
+    <h3 style="color:#d6b45c">
+      Get Verified
+    </h3>
+
+    <p style="color:#bbb;font-size:13px">
+      Apply for FTW trader verification.
+      Our review team will examine your evidence.
+    </p>
+
+    <label>Verification Method</label>
+
+    <select id="verificationType">
+
+      <option value="broker_readonly">
+        Broker Read-only Connection
+      </option>
+
+      <option value="third_party_audit">
+        Third-party Audit
+      </option>
+
+      <option value="trading_records">
+        Trading Records
+      </option>
+
+    </select>
+
+    <label>Evidence Details</label>
+
+    <textarea
+      id="verificationEvidence"
+      placeholder="Explain your trading experience and evidence..."
+      rows="4">
+    </textarea>
+
+    <button onclick="submitVerification()"
+      style="
+        background:#c5a044;
+        color:#090909;
+        font-weight:bold;
+        width:100%;
+      ">
+      🛡️ Submit Verification Request
+    </button>
+
+  </div>
+
+  <div style="
+    background:#171717;
+    border-radius:12px;
+    padding:15px;
+  ">
+
+    <h3>My Verification Status</h3>
+
+    <div id="verificationStatus">
+      No verification application submitted yet.
+    </div>
+
+  </div>
+
+</section>
+
  
 <!-- FTW PROFESSIONAL MESSAGES PAGE -->
 <section id="messages" class="card hidden">
@@ -2488,6 +2576,104 @@ await loadChats();
   });
  }
  restoreSession();
+ 
+async function submitVerification() {
+
+  if (!currentUser) {
+    alert("Please login first.");
+    return;
+  }
+
+  const type = document.getElementById("verificationType").value;
+
+  const evidence = document.getElementById("verificationEvidence")
+    .value.trim();
+
+  const statusBox = document.getElementById("verificationStatus");
+
+  if (!evidence) {
+    alert("Please enter your evidence details.");
+    return;
+  }
+
+  statusBox.textContent = "Submitting application...";
+
+  const { data, error } = await db
+    .from("verification_requests")
+    .insert({
+      user_id: currentUser.id,
+      verification_type: type,
+      evidence_note: evidence
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error(error);
+
+    if (error.code === "23505") {
+      statusBox.textContent =
+        "You already have a pending application.";
+    } else {
+      statusBox.textContent =
+        "Submission failed: " + error.message;
+    }
+
+    return;
+  }
+
+  document.getElementById("verificationEvidence").value = "";
+
+  alert("Verification application submitted successfully!");
+
+  await loadVerificationStatus();
+}
+
+
+async function loadVerificationStatus() {
+
+  const box = document.getElementById("verificationStatus");
+
+  if (!currentUser) {
+    box.textContent = "Please login first.";
+    return;
+  }
+
+  box.textContent = "Loading verification status...";
+
+  const { data, error } = await db
+    .from("verification_requests")
+    .select("status, verification_type, created_at")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (error) {
+    console.error(error);
+    box.textContent = "Unable to load verification status.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "No verification application submitted yet.";
+    return;
+  }
+
+  const application = data[0];
+
+  const statusLabels = {
+    pending: "⏳ Pending Review",
+    approved: "🛡️ Approved",
+    rejected: "❌ Rejected"
+  };
+
+  box.textContent =
+    (statusLabels[application.status] || application.status) +
+    " | Type: " + application.verification_type +
+    " | Submitted: " +
+    new Date(application.created_at).toLocaleDateString();
+}
+
 </script>
 <!-- ABOUT FTW PAGE -->
 <section id="about" class="card hidden">
