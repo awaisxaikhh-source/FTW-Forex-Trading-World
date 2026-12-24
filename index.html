@@ -107,6 +107,23 @@ main{
  ">
  ℹ️
  </button>
+ <button onclick="showPage('aiHub')"
+ style="
+ position:absolute;
+ right:12px;
+ top:58px;
+ width:38px;
+ height:32px;
+ padding:0;
+ border:1px solid #c5a044;
+ border-radius:10px;
+ background:#111;
+ color:#d6b45c;
+ font-size:13px;
+ font-weight:bold;
+ ">
+ AI
+ </button>
 
 </header>
 
@@ -2463,6 +2480,50 @@ await loadChats();
 
   </div>
 </section>
+ 
+<!-- FTW AI HUB PAGE -->
+<section id="aiHub" class="card hidden">
+
+  <button class="secondary" onclick="showPage('home')">
+    ← Back to Home
+  </button>
+
+  <div style="text-align:center;padding:20px 5px">
+
+    <h1 style="color:#d6b45c;font-size:32px">
+      FTW AI HUB
+    </h1>
+
+    <p style="color:#aaa">
+      Choose your AI Assistant
+    </p>
+
+    <hr style="border-color:#c5a044">
+
+    <button onclick="window.open('https://chatgpt.com/','_blank')"
+      style="width:100%;padding:18px;margin:12px 0;
+      background:#111;color:#d6b45c;
+      border:1px solid #c5a044;border-radius:12px;
+      font-size:18px;font-weight:bold">
+      🤖 ChatGPT
+    </button>
+
+    <button onclick="window.open('https://gemini.google.com/','_blank')"
+      style="width:100%;padding:18px;margin:12px 0;
+      background:#111;color:#d6b45c;
+      border:1px solid #c5a044;border-radius:12px;
+      font-size:18px;font-weight:bold">
+      ✨ Gemini
+    </button>
+
+    <p style="color:#888;font-size:12px">
+      Free access depends on each AI provider's
+      availability, account and usage limits.
+    </p>
+
+  </div>
+</section>
+
 </body>
 </html>
 
