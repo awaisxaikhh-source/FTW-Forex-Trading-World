@@ -714,55 +714,141 @@ main{
   
 </section>
  
+
 <!-- FTW LIVE MARKET PAGE -->
 <section id="liveMarket" class="card hidden">
 
   <h2 style="color:#d6b45c;text-align:center;">
-    📈 FTW LIVE MARKET
+    FTW GLOBAL MARKETS
   </h2>
 
-  <p style="text-align:center;color:#aaa;">
-    XAUUSD • GOLD MARKET ANALYSIS
+  <p style="text-align:center;color:#999;">
+    PROFESSIONAL MARKET TERMINAL
   </p>
 
+  <div onclick="showPage('activeXAUUSD')"
+    style="
+      margin-top:20px;
+      padding:20px;
+      background:linear-gradient(145deg,#201b10,#090909);
+      border:1px solid #c5a044;
+      border-radius:18px;
+      box-shadow:0 0 18px #c5a04420;
+      cursor:pointer;
+    ">
+
+    <div style="display:flex;justify-content:space-between;">
+      <span style="color:#e4c36b;font-weight:bold;">
+        XAUUSD
+      </span>
+      <span style="color:#20c997;font-size:12px;">
+        ● MARKET TERMINAL
+      </span>
+    </div>
+
+    <h1 style="color:#e4c36b;margin:20px 0 5px;">
+      GOLD / USD
+    </h1>
+
+    <p style="color:#aaa;">
+      Gold Spot Market
+    </p>
+
+    <div style="
+      margin-top:20px;
+      padding:14px;
+      text-align:center;
+      background:#302718;
+      border:1px solid #c5a044;
+      border-radius:12px;
+      color:#f0d17a;
+      font-weight:bold;
+    ">
+      OPEN ACTIVE XAUUSD CHART →
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- FTW ACTIVE XAUUSD TERMINAL -->
+<section id="activeXAUUSD" class="card hidden">
+
+  <button onclick="showPage('liveMarket')"
+    style="background:#211b10;color:#e4c36b;
+    border:1px solid #c5a044;border-radius:10px;">
+    ← Back to Markets
+  </button>
+
+  <div style="text-align:center;margin:20px 0;">
+    <h1 style="color:#e4c36b;">
+      FTW GOLD TERMINAL
+    </h1>
+
+    <p style="color:#aaa;">
+      XAUUSD • GOLD / US DOLLAR
+    </p>
+
+    <span style="color:#20c997;">
+      ● ACTIVE MARKET
+    </span>
+  </div>
+
   <div style="
-    background:#111;
+    background:#080b0b;
     border:1px solid #c5a044;
-    border-radius:14px;
-    padding:10px;
-    overflow:hidden;
+    border-radius:16px;
+    padding:12px;
   ">
 
-    <h3 style="color:#e4c36b;">
-      XAUUSD LIVE CHART
-    </h3>
+    <div style="display:flex;justify-content:space-between;">
+      <b style="color:#e4c36b;">XAUUSD</b>
+      <span style="color:#999;">15 MIN</span>
+    </div>
 
-    <tv-advanced-chart
-      style="display:block;width:100%;height:500px;"
-      symbol="OANDA:XAUUSD"
-      interval="15"
-      allow-symbol-change>
-    </tv-advanced-chart>
+    <div id="ftwChart"
+      style="height:300px;margin-top:15px;
+      display:flex;align-items:center;
+      justify-content:center;color:#aaa;
+      text-align:center;">
+      FTW CANDLESTICK ENGINE
+      <br>
+      LIVE DATA FEED NOT CONNECTED
+    </div>
+
+    <div style="
+      display:flex;justify-content:space-around;
+      flex-wrap:wrap;gap:8px;margin-top:15px;
+    ">
+      <button onclick="setFTWTimeframe('1m')">1M</button>
+      <button onclick="setFTWTimeframe('5m')">5M</button>
+      <button onclick="setFTWTimeframe('15m')">15M</button>
+      <button onclick="setFTWTimeframe('1h')">1H</button>
+      <button onclick="setFTWTimeframe('4h')">4H</button>
+      <button onclick="setFTWTimeframe('1d')">1D</button>
+    </div>
 
   </div>
 
   <div style="
-    margin-top:15px;
-    padding:15px;
+    margin-top:18px;
+    padding:16px;
     background:#111;
     border:1px solid #c5a044;
     border-radius:14px;
   ">
-    <h3 style="color:#d6b45c;">
+    <h3 style="color:#e4c36b;">
       FTW MARKET ANALYSIS
     </h3>
 
     <p style="color:#aaa;">
-      Market analysis features coming soon.
+      Market data and analysis engine will be connected in the next development stage.
     </p>
   </div>
 
 </section>
+
 
 <script type="module"
 src="https://widgets.tradingview-widget.com/w/en/tv-advanced-chart.js">
@@ -878,38 +964,36 @@ async function startApp(){
 
 function showPage(page){
 
- ["home","explore","create","profile","publicProfile",
-  "notifications","about","messages","aiHub","trust","liveMarket"]
- .forEach(p=>{
+  ["home","explore","create","profile","publicProfile",
+   "notifications","about","messages","aiHub","trust",
+   "liveMarket","activeXAUUSD"]
+  .forEach(p=>{
 
-  const section = document.getElementById(p);
+    const section = document.getElementById(p);
 
-  if(section){
-   section.classList.toggle("hidden",p!==page);
+    if(section){
+      section.classList.toggle("hidden",p!==page);
+    }
+
+  });
+
+  // ACTIVE GOLD NAVIGATION
+  document.querySelectorAll("nav button").forEach(btn=>{
+    const isActive = btn.getAttribute("onclick")?.includes(
+      "showPage('" + page + "')"
+    );
+    btn.classList.toggle("nav-active",!!isActive);
+  });
+
+  if(page==="home")loadFeed();
+  if(page==="notifications")loadNotifications();
+  if(page==="messages")loadChats();
+  if(page==="trust")loadVerificationStatus();
+
+  if(page==="profile"){
+    loadProfile();
+    loadMyPosts();
   }
-
- });
-
- // ACTIVE GOLD NAVIGATION
- document.querySelectorAll("nav button").forEach(btn=>{
-   const isActive = btn.getAttribute("onclick")?.includes(
-     "showPage('" + page + "')"
-   );
-   btn.classList.toggle("nav-active",!!isActive);
- });
-
- if(page==="home")loadFeed();
-
- if(page==="notifications")loadNotifications();
-
- if(page==="messages")loadChats();
-
- if(page==="trust")loadVerificationStatus();
-
- if(page==="profile"){
-  loadProfile();
-  loadMyPosts();
- }
 }
 
  
