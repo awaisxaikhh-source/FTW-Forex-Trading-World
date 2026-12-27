@@ -46,6 +46,15 @@ nav button{
  font-size:12px;
  border-radius:10px;
 }
+ 
+nav button.nav-active {
+  background:linear-gradient(145deg,#493b1c,#211b0e);
+  color:#f0d17a;
+  border:1px solid #c5a044;
+  box-shadow:0 0 12px #c5a04435;
+  transition:all .25s ease;
+}
+
 .nav-profile{
  display:flex;
  align-items:center;
@@ -866,10 +875,11 @@ async function startApp(){
 }
 
 
+
 function showPage(page){
 
  ["home","explore","create","profile","publicProfile",
-  "notifications","about","messages","aiHub","trust"]
+  "notifications","about","messages","aiHub","trust","liveMarket"]
  .forEach(p=>{
 
   const section = document.getElementById(p);
@@ -878,6 +888,14 @@ function showPage(page){
    section.classList.toggle("hidden",p!==page);
   }
 
+ });
+
+ // ACTIVE GOLD NAVIGATION
+ document.querySelectorAll("nav button").forEach(btn=>{
+   const isActive = btn.getAttribute("onclick")?.includes(
+     "showPage('" + page + "')"
+   );
+   btn.classList.toggle("nav-active",!!isActive);
  });
 
  if(page==="home")loadFeed();
