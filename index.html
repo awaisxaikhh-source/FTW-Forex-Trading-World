@@ -160,6 +160,30 @@ html,body{
   width:100%;
   overflow-x:hidden;
 }
+ /* FTW TRUE FULL SCREEN PAGES */
+
+body.ftw-fullscreen nav{
+  display:none !important;
+}
+
+body.ftw-fullscreen #liveMarket,
+body.ftw-fullscreen #about,
+body.ftw-fullscreen #aiHub,
+body.ftw-fullscreen #activeXAUUSD{
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:16px !important;
+  border-radius:0 !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  z-index:2000 !important;
+  box-sizing:border-box !important;
+}
 </style>
 </head>
 <body>
@@ -1088,6 +1112,10 @@ function showPage(page){
 
     if(section){
       section.classList.toggle("hidden",p!==page);
+     document.body.classList.toggle(
+  "ftw-fullscreen",
+  ["liveMarket","about","aiHub","activeXAUUSD"].includes(page)
+);
     }
 
   });
