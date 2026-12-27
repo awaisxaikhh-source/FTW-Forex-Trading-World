@@ -132,6 +132,34 @@ section{
 nav{
  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
+ /* FTW MOBILE FULL SCREEN FIX */
+
+#liveMarket,
+#about,
+#aiHub,
+#activeXAUUSD{
+  width:100%;
+  max-width:100%;
+  min-height:calc(100dvh - 65px);
+  height:auto;
+  box-sizing:border-box;
+  overflow-x:hidden;
+  margin:0;
+  padding:15px;
+}
+
+#liveMarket *,
+#about *,
+#aiHub *,
+#activeXAUUSD *{
+  max-width:100%;
+  box-sizing:border-box;
+}
+
+html,body{
+  width:100%;
+  overflow-x:hidden;
+}
 </style>
 </head>
 <body>
