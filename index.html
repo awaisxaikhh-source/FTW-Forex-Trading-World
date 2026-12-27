@@ -2445,6 +2445,42 @@ if("Notification" in window &&
   if(btn) btn.style.display="none";
 }
  
+function subscribeToChatRealtime(){
+
+ if(chatRealtimeChannel){
+  db.removeChannel(chatRealtimeChannel);
+  chatRealtimeChannel=null;
+ }
+
+ chatRealtimeChannel=db
+  .channel("ftw-chat-"+currentUser.id)
+  .on(
+   "postgres_changes",
+   {
+    event:"INSERT",
+    schema:"public",
+    table:"messages"
+   },
+   payload=>{
+
+    const m=payload.new;
+
+    const isThisChat=
+     (m.sender_id===currentUser.id &&
+      m.receiver_id===activeChatUser) ||
+     (m.sender_id===activeChatUser &&
+      m.receiver_id===currentUser.id);
+
+    if(isThisChat){
+     loadMessages();
+    }
+
+    loadChats();
+   }
+  )
+  .subscribe();
+}
+
 async function openChat(userId){
  activeChatUser=userId;
  subscribeToChatRealtime();
