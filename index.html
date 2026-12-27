@@ -439,6 +439,28 @@ main{
 <section id="messages" class="card hidden">
 
   <style>
+   /* FTW FULL SCREEN MESSAGES */
+#messages.card{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  bottom:85px;
+  z-index:1000;
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:16px;
+  border-radius:0;
+  overflow-y:auto;
+  background:#090909;
+  box-sizing:border-box;
+}
+
+#messages #messageList{
+  height:calc(100dvh - 300px);
+  min-height:300px;
+}
     #messages .ftw-chat-header{
       display:flex;
       align-items:center;
@@ -545,6 +567,18 @@ main{
   </style>
 
   <h2 class="ftw-chat-title">Messages 💬</h2>
+ <button onclick="enableFTWNotifications()"
+ style="
+  width:100%;
+  padding:12px;
+  margin-bottom:15px;
+  background:#211b10;
+  color:#e4c36b;
+  border:1px solid #c5a044;
+  border-radius:12px;
+ ">
+ 🔔 Enable FTW Notifications
+ </button>
 
   <div id="chatList">
     Loading conversations...
@@ -583,6 +617,15 @@ main{
     </div>
 
     <div id="messageList"></div>
+   <div id="typingIndicator"
+ style="
+  display:none;
+  color:#d6b45c;
+  font-size:13px;
+  padding:8px 15px;
+ ">
+  ● typing...
+   </div>
    
 <!-- FTW REPLY PREVIEW -->
 <div id="replyPreview"
@@ -2364,9 +2407,91 @@ async function loadChats(){
 }
 
 
+ let chatRealtimeChannel = null;
+let typingTimer = null;
+let typingChannel = null;
+
+ async function enableFTWNotifications(){
+
+  if(!("Notification" in window)){
+    alert("Your browser does not support notifications.");
+    return;
+  }
+
+  const permission = await Notification.requestPermission();
+
+  if(permission === "granted"){
+    alert("FTW Notifications Enabled! 🔔");
+  }else{
+    alert("Please allow notifications in browser settings.");
+  }
+ }
+ 
+function subscribeToChatRealtime(){
+
+  if(chatRealtimeChannel){
+    db.removeChannel(chatRealtimeChannel);
+    chatRealtimeChannel=null;
+  }
+
+  chatRealtimeChannel=db
+    .channel("ftw-live-messages")
+    .on(
+      "postgres_changes",
+      {
+        event:"INSERT",
+        schema:"public",
+        table:"messages"
+      },
+      payload=>{
+
+        const msg=payload.new;
+       // FTW MOBILE MESSAGE NOTIFICATION
+if(
+  msg.receiver_id===currentUser.id &&
+  msg.sender_id!==activeChatUser &&
+  Notification.permission==="granted"
+){
+
+  db.from("profiles")
+    .select("username")
+    .eq("id",msg.sender_id)
+    .maybeSingle()
+    .then(({data})=>{
+
+      new Notification("FTW — New Message 🔔",{
+        body:"@"+(data?.username||"Trader")+" sent you a message.",
+        tag:"ftw-message-"+msg.sender_id
+      });
+
+    });
+
+}
+
+        if(
+          activeChatUser &&
+          (
+            (msg.sender_id===currentUser.id &&
+             msg.receiver_id===activeChatUser) ||
+            (msg.sender_id===activeChatUser &&
+             msg.receiver_id===currentUser.id)
+          )
+        ){
+          loadMessages();
+        }
+
+        if(msg.receiver_id===currentUser.id){
+          loadChats();
+        }
+
+      }
+    )
+    .subscribe();
+}
  
 async function openChat(userId){
  activeChatUser=userId;
+ subscribeToChatRealtime();
 
  const {data:user,error}=await db
   .from("profiles")
