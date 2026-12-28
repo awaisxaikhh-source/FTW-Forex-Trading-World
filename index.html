@@ -3491,7 +3491,9 @@ async function loadFTWCandles(){
 
   try{
 
-    if(status) status.innerText = "CONNECTING TO XAUUSD...";
+    if(status && !ftwBars.length){
+  status.innerText = "CONNECTING TO XAUUSD...";
+    }
 
     const url =
       "https://biquote.io/api/XAUUSD/ohlc?interval="
@@ -3514,10 +3516,7 @@ async function loadFTWCandles(){
     drawFTWCandles();
 
     if(status){
-      status.innerText =
-        "API DATA CONNECTED • " +
-        ftwTimeframe.toUpperCase() +
-        " • REFRESH 30 SEC";
+  status.innerText = "";
     }
 
   }catch(error){
