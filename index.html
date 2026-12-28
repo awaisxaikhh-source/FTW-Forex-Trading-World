@@ -1150,8 +1150,10 @@ async function startApp(){
 
 
 
+
 function showPage(page){
 
+  // HIDE / SHOW PAGES
   ["home","explore","create","profile","publicProfile",
    "notifications","about","messages","aiHub","trust",
    "liveMarket","activeXAUUSD"]
@@ -1161,22 +1163,26 @@ function showPage(page){
 
     if(section){
       section.classList.toggle("hidden",p!==page);
-     document.body.classList.toggle(
-  "ftw-fullscreen",
-  ["liveMarket","about","aiHub","activeXAUUSD"].includes(page)
-);
     }
 
   });
+
+  // FULL SCREEN PAGES
+  document.body.classList.toggle(
+    "ftw-fullscreen",
+    ["liveMarket","about","aiHub","activeXAUUSD"].includes(page)
+  );
 
   // ACTIVE GOLD NAVIGATION
   document.querySelectorAll("nav button").forEach(btn=>{
     const isActive = btn.getAttribute("onclick")?.includes(
       "showPage('" + page + "')"
     );
+
     btn.classList.toggle("nav-active",!!isActive);
   });
 
+  // PAGE FUNCTIONS
   if(page==="home")loadFeed();
   if(page==="notifications")loadNotifications();
   if(page==="messages")loadChats();
@@ -1186,6 +1192,7 @@ function showPage(page){
     loadProfile();
     loadMyPosts();
   }
+
 }
 
  
