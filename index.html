@@ -948,20 +948,17 @@ style="
     <div style="font-size:11px;color:#20c997;">MARKET DATA FEED</div>
   </div>
 
-  <!-- BUY SELL PANELS -->
-  <div style="display:flex;gap:10px;margin-top:15px;">
-    <div style="flex:1;background:#321719;border:1px solid #ff5252;border-radius:10px;padding:12px;text-align:center;">
-      <b style="color:#ff6262;">SELL</b>
-      <div style="font-size:18px;color:white;">--.--</div>
-      <small style="color:#aaa;">Indicative price</small>
-    </div>
-
-    <div style="flex:1;background:#103128;border:1px solid #20c997;border-radius:10px;padding:12px;text-align:center;">
-      <b style="color:#20c997;">BUY</b>
-      <div style="font-size:18px;color:white;">--.--</div>
-      <small style="color:#aaa;">Indicative price</small>
-    </div>
+  
+<!-- FTW LIVE PRICE PANEL -->
+<div style="margin-top:15px;background:#11151a;border:1px solid #c5a044;border-radius:12px;padding:16px;text-align:center;">
+  <div style="color:#aaa;font-size:12px;">XAUUSD LAST PRICE</div>
+  <div id="ftwLivePrice" style="font-size:30px;font-weight:bold;color:#e4c36b;margin-top:7px;">
+    --.--
   </div>
+  <div style="color:#20c997;font-size:11px;margin-top:5px;">
+    INDICATIVE MARKET FEED
+  </div>
+</div>
 
   <!-- CHART TOOLBAR -->
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;">
@@ -3629,6 +3626,14 @@ function drawFTWCandles(){
 
   // Latest close
   const last = bars[bars.length-1];
+ 
+// Update FTW latest market price
+const priceBox = document.getElementById("ftwLivePrice");
+
+if(priceBox){
+  priceBox.innerText = Number(last.close).toFixed(2);
+}
+
 
   ctx.fillStyle = "#20c997";
   ctx.font = "bold 13px Arial";
