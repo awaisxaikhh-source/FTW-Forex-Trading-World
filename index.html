@@ -1008,21 +1008,21 @@ style="
   <!-- BULLISH -->
   <div style="display:flex;justify-content:space-between;margin-top:18px;">
     <b style="color:#20c997;">BULLISH</b>
-    <b style="color:#20c997;">--%</b>
+    <b id="ftwBullishPercent" style="color:#20c997;">--%</b>
   </div>
 
   <div style="height:9px;background:#242424;border-radius:10px;overflow:hidden;">
-    <div style="height:100%;width:0%;background:#20c997;"></div>
+    <div id="ftwBullishBar" style="height:100%;width:0%;background:#20c997;"></div>
   </div>
 
   <!-- BEARISH -->
   <div style="display:flex;justify-content:space-between;margin-top:15px;">
     <b style="color:#ff5252;">BEARISH</b>
-    <b style="color:#ff5252;">--%</b>
+    <b id="ftwBearishPercent" style="color:#ff5252;">--%</b>
   </div>
 
   <div style="height:9px;background:#242424;border-radius:10px;overflow:hidden;">
-    <div style="height:100%;width:0%;background:#ff5252;"></div>
+    <div id="ftwBearishBar" style="height:100%;width:0%;background:#ff5252;"></div>
   </div>
 
   <hr style="border:0;border-top:1px solid #292929;margin:20px 0;">
@@ -3701,6 +3701,40 @@ if(trendBox){
     trendBox.innerText = "NEUTRAL";
     trendBox.style.color = "#e4c36b";
   }
+ // FTW BULLISH / BEARISH SCORE
+
+let bullishScore = 50;
+
+if(ema20 !== null && ema50 !== null){
+  if(ema20 > ema50) bullishScore += 20;
+  else if(ema20 < ema50) bullishScore -= 20;
+}
+
+if(macd !== null){
+  if(macd > 0) bullishScore += 20;
+  else if(macd < 0) bullishScore -= 20;
+}
+
+if(rsi !== null){
+  if(rsi > 55) bullishScore += 10;
+  else if(rsi < 45) bullishScore -= 10;
+}
+
+bullishScore = Math.max(0, Math.min(100, bullishScore));
+
+const bearishScore = 100 - bullishScore;
+
+const bullPercent = document.getElementById("ftwBullishPercent");
+const bearPercent = document.getElementById("ftwBearishPercent");
+
+const bullBar = document.getElementById("ftwBullishBar");
+const bearBar = document.getElementById("ftwBearishBar");
+
+if(bullPercent) bullPercent.innerText = bullishScore + "%";
+if(bearPercent) bearPercent.innerText = bearishScore + "%";
+
+if(bullBar) bullBar.style.width = bullishScore + "%";
+if(bearBar) bearBar.style.width = bearishScore + "%";
 }
  
  // FTW INDICATOR VALUES
