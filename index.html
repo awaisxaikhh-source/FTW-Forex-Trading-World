@@ -976,13 +976,19 @@ style="
     </div>
 
     <div id="ftwChart"
-      style="height:300px;margin-top:15px;
-      display:flex;align-items:center;
-      justify-content:center;color:#aaa;
-      text-align:center;">
-      FTW CANDLESTICK ENGINE
-      <br>
-      LIVE DATA FEED NOT CONNECTED
+ style="
+  width:100%;
+  height:300px;
+  margin-top:15px;
+  background:#080b0b;
+  overflow:hidden;
+  border-radius:10px;
+ ">
+  <canvas id="ftwCandleCanvas"
+   width="900"
+   height="300"
+   style="width:100%;height:300px;display:block;">
+  </canvas>
     </div>
 
     <div style="
@@ -3475,7 +3481,92 @@ async function loadVerificationStatus() {
 
 </div>
 </section>
+<script>
+function drawFTWCandles(){
 
+ const canvas = document.getElementById("ftwCandleCanvas");
+ if(!canvas) return;
+
+ const ctx = canvas.getContext("2d");
+ const W = canvas.width;
+ const H = canvas.height;
+
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle = "#080b0b";
+ ctx.fillRect(0,0,W,H);
+
+ // Chart grid
+ ctx.strokeStyle = "#242424";
+ ctx.lineWidth = 1;
+
+ for(let y=30;y<H;y+=50){
+   ctx.beginPath();
+   ctx.moveTo(0,y);
+   ctx.lineTo(W,y);
+   ctx.stroke();
+ }
+
+ let price = 2650;
+ const candles = [];
+
+ // Demo candle data
+ for(let i=0;i<45;i++){
+
+   let open = price;
+   let close = open + (Math.random()-0.48)*12;
+   let high = Math.max(open,close)+Math.random()*5;
+   let low = Math.min(open,close)-Math.random()*5;
+
+   candles.push({open,close,high,low});
+   price = close;
+ }
+
+ const minPrice = Math.min(...candles.map(c=>c.low));
+ const maxPrice = Math.max(...candles.map(c=>c.high));
+
+ const scale = (H-60)/(maxPrice-minPrice);
+ const candleWidth = 11;
+ const gap = 8;
+
+ candles.forEach((c,i)=>{
+
+   const x = 15+i*(candleWidth+gap);
+
+   const yHigh = H-25-(c.high-minPrice)*scale;
+   const yLow = H-25-(c.low-minPrice)*scale;
+   const yOpen = H-25-(c.open-minPrice)*scale;
+   const yClose = H-25-(c.close-minPrice)*scale;
+
+   const color = c.close>=c.open ? "#20c997" : "#ff5252";
+
+   // Wick
+   ctx.strokeStyle = color;
+   ctx.beginPath();
+   ctx.moveTo(x+candleWidth/2,yHigh);
+   ctx.lineTo(x+candleWidth/2,yLow);
+   ctx.stroke();
+
+   // Candle body
+   ctx.fillStyle = color;
+   ctx.fillRect(
+     x,
+     Math.min(yOpen,yClose),
+     candleWidth,
+     Math.max(2,Math.abs(yClose-yOpen))
+   );
+ });
+
+ ctx.fillStyle = "#e4c36b";
+ ctx.font = "bold 18px Arial";
+ ctx.fillText("FTW • XAUUSD",15,22);
+
+ ctx.fillStyle = "#999";
+ ctx.font = "12px Arial";
+ ctx.fillText("DEMO DATA",W-100,22);
+}
+
+drawFTWCandles();
+</script>
 </body>
 </html>
 
