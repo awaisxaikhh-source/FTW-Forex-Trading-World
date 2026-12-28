@@ -992,13 +992,100 @@ style="
     <button onclick="setFTWTimeframe('1d')">D1</button>
   </div>
 
-  <!-- ANALYSIS -->
-  <div style="margin-top:20px;background:#11151a;border:1px solid #39301b;border-radius:12px;padding:15px;">
-    <b style="color:#e4c36b;">FTW MARKET ANALYSIS</b>
-    <p style="font-size:12px;color:#999;">
-      Market analysis will be displayed here after the analysis engine is connected.
+  
+<!-- FTW AI MARKET INTELLIGENCE -->
+<div id="ftwAnalysis" style="margin-top:20px;background:#0d1117;border:1px solid #80672d;border-radius:14px;padding:16px;">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <b style="color:#e4c36b;font-size:16px;">FTW AI MARKET INTELLIGENCE</b>
+    <span style="font-size:10px;color:#20c997;">XAUUSD</span>
+  </div>
+
+  <p style="font-size:11px;color:#999;">
+    MULTI-INDICATOR MARKET ANALYSIS
+  </p>
+
+  <!-- BULLISH -->
+  <div style="display:flex;justify-content:space-between;margin-top:18px;">
+    <b style="color:#20c997;">BULLISH</b>
+    <b style="color:#20c997;">--%</b>
+  </div>
+
+  <div style="height:9px;background:#242424;border-radius:10px;overflow:hidden;">
+    <div style="height:100%;width:0%;background:#20c997;"></div>
+  </div>
+
+  <!-- BEARISH -->
+  <div style="display:flex;justify-content:space-between;margin-top:15px;">
+    <b style="color:#ff5252;">BEARISH</b>
+    <b style="color:#ff5252;">--%</b>
+  </div>
+
+  <div style="height:9px;background:#242424;border-radius:10px;overflow:hidden;">
+    <div style="height:100%;width:0%;background:#ff5252;"></div>
+  </div>
+
+  <hr style="border:0;border-top:1px solid #292929;margin:20px 0;">
+
+  <b style="color:#e4c36b;">TECHNICAL INDICATORS</b>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;">
+
+  <div style="background:#151a20;padding:12px;border-radius:9px;">
+    <small style="color:#999;">RSI (14)</small>
+    <div id="ftwRSIValue" style="color:white;font-weight:bold;">--</div>
+  </div>
+
+  <div style="background:#151a20;padding:12px;border-radius:9px;">
+    <small style="color:#999;">MACD</small>
+    <div id="ftwMACDValue" style="color:white;font-weight:bold;">--</div>
+  </div>
+
+  <div style="background:#151a20;padding:12px;border-radius:9px;">
+    <small style="color:#999;">EMA 20 / 50</small>
+    <div id="ftwEMAValue" style="color:white;font-weight:bold;">--</div>
+  </div>
+
+  <div style="background:#151a20;padding:12px;border-radius:9px;">
+    <small style="color:#999;">MARKET TREND</small>
+    <div id="ftwMarketTrend" style="color:#e4c36b;font-weight:bold;">WAITING</div>
+  </div>
+
+</div>
+
+  <hr style="border:0;border-top:1px solid #292929;margin:20px 0;">
+
+  <b style="color:#e4c36b;">SUPPORT & RESISTANCE</b>
+
+  <div style="margin-top:12px;color:#aaa;font-size:13px;">
+    Support: <b style="color:white;">--</b>
+  </div>
+
+  <div style="margin-top:9px;color:#aaa;font-size:13px;">
+    Resistance: <b style="color:white;">--</b>
+  </div>
+
+  <hr style="border:0;border-top:1px solid #292929;margin:20px 0;">
+
+  <b style="color:#e4c36b;">RISK MANAGEMENT</b>
+
+  <div style="margin-top:12px;color:#aaa;font-size:13px;">
+    Risk Level: <b style="color:#e4c36b;">NOT CALCULATED</b>
+  </div>
+
+  <div style="margin-top:15px;padding:12px;background:#151a20;border-radius:9px;">
+    <b style="color:#e4c36b;font-size:12px;">AI MARKET EXPLANATION</b>
+    <p style="font-size:12px;color:#999;margin-bottom:0;">
+      Waiting for verified market analysis engine...
     </p>
   </div>
+
+  <p style="font-size:10px;color:#777;margin-top:15px;">
+    Analysis is not yet connected to a verified prediction engine. No live trading signal is currently available.
+  </p>
+
+</div>
+
 
   <!-- BOTTOM TERMINAL NAV -->
   <div style="position:sticky;bottom:0;display:flex;justify-content:space-around;background:#111318;border-top:1px solid #80672d;margin:18px -12px -12px;padding:13px 3px;z-index:10;">
@@ -1007,7 +1094,7 @@ style="
 
     <button onclick="document.getElementById('ftwChart').scrollIntoView({behavior:'smooth'})" style="background:none;color:#e4c36b;border:0;font-size:11px;">Charts</button>
 
-    <button onclick="document.getElementById('ftwChartStatus').scrollIntoView({behavior:'smooth'})" style="background:none;color:#aaa;border:0;font-size:11px;">Analysis</button>
+    <button onclick="document.getElementById('ftwAnalysis').scrollIntoView({behavior:'smooth'})" style="background:none;color:#e4c36b;border:0;font-size:11px;">Analysis</button>
 
     <button onclick="document.getElementById('ftwChartStatus').scrollIntoView({behavior:'smooth'})" style="background:none;color:#aaa;border:0;font-size:11px;">History</button>
 
@@ -3546,6 +3633,94 @@ function drawFTWCandles(){
   ctx.fillRect(0,0,W,H);
 
   const bars = ftwBars.slice(-75);
+ 
+// FTW TECHNICAL INDICATOR CALCULATIONS
+
+const closes = bars.map(b => Number(b.close));
+
+// EMA CALCULATION
+function ftwEMA(values, period){
+  if(values.length < period) return null;
+
+  const multiplier = 2 / (period + 1);
+  let ema = values.slice(0,period)
+    .reduce((a,b)=>a+b,0) / period;
+
+  for(let i=period;i<values.length;i++){
+    ema = (values[i]-ema)*multiplier+ema;
+  }
+
+  return ema;
+}
+
+// RSI CALCULATION
+function ftwRSI(values, period=14){
+  if(values.length <= period) return null;
+
+  let gains=0, losses=0;
+
+  for(let i=values.length-period;i<values.length;i++){
+    const change=values[i]-values[i-1];
+    if(change>0) gains+=change;
+    else losses-=change;
+  }
+
+  if(losses===0) return 100;
+
+  const rs=(gains/period)/(losses/period);
+  return 100-(100/(1+rs));
+}
+
+const ema20=ftwEMA(closes,20);
+const ema50=ftwEMA(closes,50);
+const ema12=ftwEMA(closes,12);
+const ema26=ftwEMA(closes,26);
+const rsi=ftwRSI(closes,14);
+
+const macd =
+  ema12!==null && ema26!==null
+  ? ema12-ema26
+  : null;
+ // FTW MARKET TREND
+const trendBox = document.getElementById("ftwMarketTrend");
+
+if(trendBox){
+  if(ema20 === null || ema50 === null || macd === null){
+    trendBox.innerText = "WAITING";
+    trendBox.style.color = "#e4c36b";
+  }
+  else if(ema20 > ema50 && macd > 0){
+    trendBox.innerText = "BULLISH";
+    trendBox.style.color = "#20c997";
+  }
+  else if(ema20 < ema50 && macd < 0){
+    trendBox.innerText = "BEARISH";
+    trendBox.style.color = "#ff5252";
+  }
+  else{
+    trendBox.innerText = "NEUTRAL";
+    trendBox.style.color = "#e4c36b";
+  }
+}
+ 
+ // FTW INDICATOR VALUES
+const rsiBox = document.getElementById("ftwRSIValue");
+if(rsiBox){
+  rsiBox.innerText = rsi === null ? "--" : rsi.toFixed(2);
+}
+
+const macdBox = document.getElementById("ftwMACDValue");
+if(macdBox){
+  macdBox.innerText = macd === null ? "--" : macd.toFixed(3);
+}
+
+const emaBox = document.getElementById("ftwEMAValue");
+if(emaBox){
+  emaBox.innerText = ema20 === null || ema50 === null
+    ? "--"
+    : ema20.toFixed(2) + " / " + ema50.toFixed(2);
+}
+
 
   const minPrice = Math.min(...bars.map(b=>Number(b.low)));
   const maxPrice = Math.max(...bars.map(b=>Number(b.high)));
