@@ -901,7 +901,7 @@ body.ftw-fullscreen #activeXAUUSD{
   </p>
 
   <button type="button"
-onclick="showPage('activeXAUUSD')"
+onclick="document.getElementById('liveMarket').classList.add('hidden'); document.getElementById('activeXAUUSD').classList.remove('hidden'); document.body.classList.add('ftw-fullscreen');"
 style="
   width:100%;
   margin-top:20px;
