@@ -927,106 +927,99 @@ style="
 
 
 <!-- FTW ACTIVE XAUUSD TERMINAL -->
-<section id="activeXAUUSD" class="card hidden">
 
-  
-<button onclick="showPage('liveMarket')"
- style="
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  padding:8px 12px;
-  background:linear-gradient(135deg,#29200d,#090909);
-  color:#f2d47b;
-  border:1px solid #d6b45c;
-  border-radius:8px;
-  font-size:11px;
-  font-weight:800;
-  letter-spacing:1px;
-  box-shadow:0 0 12px rgba(214,180,92,.22);
- ">
-  ← MARKETS
-</button>
+<section id="activeXAUUSD" class="card hidden"
+ style="background:#080a0d;color:#eee;padding:12px;">
 
-
-  <div style="text-align:center;margin:20px 0;">
-    <h1 style="color:#e4c36b;">
-      FTW GOLD TERMINAL
-    </h1>
-
-    <p style="color:#aaa;">
-      XAUUSD • GOLD / US DOLLAR
-    </p>
-
-    <span style="color:#20c997;">
-      ● ACTIVE MARKET
-    </span>
+  <!-- TOP BAR -->
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <button onclick="showPage('liveMarket')"
+      style="background:#191710;color:#e4c36b;border:1px solid #c5a044;padding:9px 12px;border-radius:8px;">
+      ← BACK
+    </button>
+    <b style="color:#e4c36b;letter-spacing:2px;">FTW TERMINAL</b>
+    <span style="color:#20c997;font-size:11px;">● LIVE</span>
   </div>
 
-  <div style="
-    background:#080b0b;
-    border:1px solid #c5a044;
-    border-radius:16px;
-    padding:12px;
-  ">
-
-    <div style="display:flex;justify-content:space-between;">
-      <b style="color:#e4c36b;">XAUUSD</b>
-      <span style="color:#999;">15 MIN</span>
-    </div>
-
-    <div id="ftwChart"
- style="
-  width:100%;
-  height:300px;
-  margin-top:15px;
-  background:#080b0b;
-  overflow:hidden;
-  border-radius:10px;
- ">
-  <canvas id="ftwCandleCanvas"
-   width="900"
-   height:340px;
-   style="width:100%;height:300px;display:block;">
-  </canvas>
-     <div id="ftwChartStatus"
- style="color:#20c997;text-align:center;
- font-size:11px;margin-top:8px;">
- CONNECTING TO XAUUSD...
-     </div>
-    </div>
-
-    <div style="
-      display:flex;justify-content:space-around;
-      flex-wrap:wrap;gap:8px;margin-top:15px;
-    ">
-      <button onclick="setFTWTimeframe('1m')">1M</button>
-      <button onclick="setFTWTimeframe('5m')">5M</button>
-      <button onclick="setFTWTimeframe('15m')">15M</button>
-      <button onclick="setFTWTimeframe('1h')">1H</button>
-      <button onclick="setFTWTimeframe('4h')">4H</button>
-      <button onclick="setFTWTimeframe('1d')">1D</button>
-    </div>
-
+  <!-- SYMBOL -->
+  <div style="margin-top:20px;">
+    <div style="color:#aaa;font-size:12px;">GOLD / US DOLLAR</div>
+    <div style="font-size:25px;font-weight:bold;color:#e4c36b;">XAUUSD</div>
+    <div style="font-size:11px;color:#20c997;">MARKET DATA FEED</div>
   </div>
 
-  <div style="
-    margin-top:18px;
-    padding:16px;
-    background:#111;
-    border:1px solid #c5a044;
-    border-radius:14px;
-  ">
-    <h3 style="color:#e4c36b;">
-      FTW MARKET ANALYSIS
-    </h3>
+  <!-- BUY SELL PANELS -->
+  <div style="display:flex;gap:10px;margin-top:15px;">
+    <div style="flex:1;background:#321719;border:1px solid #ff5252;border-radius:10px;padding:12px;text-align:center;">
+      <b style="color:#ff6262;">SELL</b>
+      <div style="font-size:18px;color:white;">--.--</div>
+      <small style="color:#aaa;">Indicative price</small>
+    </div>
 
-    <p style="color:#aaa;">
-      Market data and analysis engine will be connected in the next development stage.
+    <div style="flex:1;background:#103128;border:1px solid #20c997;border-radius:10px;padding:12px;text-align:center;">
+      <b style="color:#20c997;">BUY</b>
+      <div style="font-size:18px;color:white;">--.--</div>
+      <small style="color:#aaa;">Indicative price</small>
+    </div>
+  </div>
+
+  <!-- CHART TOOLBAR -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;">
+    <b style="color:#e4c36b;">CHART</b>
+    <span style="color:#aaa;font-size:12px;">XAUUSD • OHLC</span>
+  </div>
+
+  <!-- CHART -->
+  <div id="ftwChart"
+    style="width:100%;height:auto;min-height:250px;margin-top:10px;background:#080b0b;overflow:hidden;border:1px solid #292929;border-radius:10px;padding:5px;box-sizing:border-box;">
+
+    <canvas id="ftwCandleCanvas"
+      width="900"
+      height="450"
+      style="width:100%;height:auto;display:block;">
+    </canvas>
+
+    <div id="ftwChartStatus"
+      style="color:#20c997;text-align:center;font-size:11px;margin:8px;">
+      CONNECTING TO XAUUSD...
+    </div>
+  </div>
+
+  <!-- TIMEFRAMES -->
+  <div style="display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-top:14px;">
+    <button onclick="setFTWTimeframe('1m')">M1</button>
+    <button onclick="setFTWTimeframe('5m')">M5</button>
+    <button onclick="setFTWTimeframe('15m')">M15</button>
+    <button onclick="setFTWTimeframe('1h')">H1</button>
+    <button onclick="setFTWTimeframe('4h')">H4</button>
+    <button onclick="setFTWTimeframe('1d')">D1</button>
+  </div>
+
+  <!-- ANALYSIS -->
+  <div style="margin-top:20px;background:#11151a;border:1px solid #39301b;border-radius:12px;padding:15px;">
+    <b style="color:#e4c36b;">FTW MARKET ANALYSIS</b>
+    <p style="font-size:12px;color:#999;">
+      Market analysis will be displayed here after the analysis engine is connected.
     </p>
+  </div>
+
+  <!-- BOTTOM TERMINAL NAV -->
+  <div style="position:sticky;bottom:0;display:flex;justify-content:space-around;background:#111318;border-top:1px solid #80672d;margin:18px -12px -12px;padding:13px 3px;z-index:10;">
+
+    <button onclick="showPage('liveMarket')" style="background:none;color:#aaa;border:0;font-size:11px;">Quotes</button>
+
+    <button onclick="document.getElementById('ftwChart').scrollIntoView({behavior:'smooth'})" style="background:none;color:#e4c36b;border:0;font-size:11px;">Charts</button>
+
+    <button onclick="document.getElementById('ftwChartStatus').scrollIntoView({behavior:'smooth'})" style="background:none;color:#aaa;border:0;font-size:11px;">Analysis</button>
+
+    <button onclick="document.getElementById('ftwChartStatus').scrollIntoView({behavior:'smooth'})" style="background:none;color:#aaa;border:0;font-size:11px;">History</button>
+
+    <button onclick="showPage('messages')" style="background:none;color:#aaa;border:0;font-size:11px;">Messages</button>
+
   </div>
 
 </section>
+
 
 
 <script type="module"
