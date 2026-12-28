@@ -986,9 +986,14 @@ style="
  ">
   <canvas id="ftwCandleCanvas"
    width="900"
-   height="300"
+   height:340px;
    style="width:100%;height:300px;display:block;">
   </canvas>
+     <div id="ftwChartStatus"
+ style="color:#20c997;text-align:center;
+ font-size:11px;margin-top:8px;">
+ CONNECTING TO XAUUSD...
+     </div>
     </div>
 
     <div style="
@@ -3481,92 +3486,207 @@ async function loadVerificationStatus() {
 
 </div>
 </section>
+
 <script>
-function drawFTWCandles(){
+let ftwTimeframe = "15m";
+let ftwBars = [];
+let ftwRefreshTimer = null;
 
- const canvas = document.getElementById("ftwCandleCanvas");
- if(!canvas) return;
+async function loadFTWCandles(){
 
- const ctx = canvas.getContext("2d");
- const W = canvas.width;
- const H = canvas.height;
+  const canvas = document.getElementById("ftwCandleCanvas");
+  if(!canvas) return;
 
- ctx.clearRect(0,0,W,H);
- ctx.fillStyle = "#080b0b";
- ctx.fillRect(0,0,W,H);
+  const status = document.getElementById("ftwChartStatus");
 
- // Chart grid
- ctx.strokeStyle = "#242424";
- ctx.lineWidth = 1;
+  try{
 
- for(let y=30;y<H;y+=50){
-   ctx.beginPath();
-   ctx.moveTo(0,y);
-   ctx.lineTo(W,y);
-   ctx.stroke();
- }
+    if(status) status.innerText = "CONNECTING TO XAUUSD...";
 
- let price = 2650;
- const candles = [];
+    const url =
+      "https://biquote.io/api/XAUUSD/ohlc?interval="
+      + ftwTimeframe + "&limit=100";
 
- // Demo candle data
- for(let i=0;i<45;i++){
+    const response = await fetch(url);
 
-   let open = price;
-   let close = open + (Math.random()-0.48)*12;
-   let high = Math.max(open,close)+Math.random()*5;
-   let low = Math.min(open,close)-Math.random()*5;
+    if(!response.ok){
+      throw new Error("API response error");
+    }
 
-   candles.push({open,close,high,low});
-   price = close;
- }
+    const result = await response.json();
 
- const minPrice = Math.min(...candles.map(c=>c.low));
- const maxPrice = Math.max(...candles.map(c=>c.high));
+    if(!result.bars || result.bars.length === 0){
+      throw new Error("No candle data");
+    }
 
- const scale = (H-60)/(maxPrice-minPrice);
- const candleWidth = 11;
- const gap = 8;
+    ftwBars = result.bars.slice().reverse();
 
- candles.forEach((c,i)=>{
+    drawFTWCandles();
 
-   const x = 15+i*(candleWidth+gap);
+    if(status){
+      status.innerText =
+        "API DATA CONNECTED • " +
+        ftwTimeframe.toUpperCase() +
+        " • REFRESH 30 SEC";
+    }
 
-   const yHigh = H-25-(c.high-minPrice)*scale;
-   const yLow = H-25-(c.low-minPrice)*scale;
-   const yOpen = H-25-(c.open-minPrice)*scale;
-   const yClose = H-25-(c.close-minPrice)*scale;
+  }catch(error){
 
-   const color = c.close>=c.open ? "#20c997" : "#ff5252";
+    console.error("FTW Chart Error:",error);
 
-   // Wick
-   ctx.strokeStyle = color;
-   ctx.beginPath();
-   ctx.moveTo(x+candleWidth/2,yHigh);
-   ctx.lineTo(x+candleWidth/2,yLow);
-   ctx.stroke();
+    if(status){
+      status.innerText = "DATA CONNECTION FAILED";
+    }
 
-   // Candle body
-   ctx.fillStyle = color;
-   ctx.fillRect(
-     x,
-     Math.min(yOpen,yClose),
-     candleWidth,
-     Math.max(2,Math.abs(yClose-yOpen))
-   );
- });
-
- ctx.fillStyle = "#e4c36b";
- ctx.font = "bold 18px Arial";
- ctx.fillText("FTW • XAUUSD",15,22);
-
- ctx.fillStyle = "#999";
- ctx.font = "12px Arial";
- ctx.fillText("DEMO DATA",W-100,22);
+    drawFTWMessage("DATA CONNECTION FAILED");
+  }
 }
 
-drawFTWCandles();
+
+function drawFTWCandles(){
+
+  const canvas = document.getElementById("ftwCandleCanvas");
+  if(!canvas || !ftwBars.length) return;
+
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#080b0b";
+  ctx.fillRect(0,0,W,H);
+
+  const bars = ftwBars.slice(-75);
+
+  const minPrice = Math.min(...bars.map(b=>Number(b.low)));
+  const maxPrice = Math.max(...bars.map(b=>Number(b.high)));
+
+  const range = maxPrice-minPrice || 1;
+  const top = 35;
+  const bottom = H-30;
+  const right = 85;
+  const chartWidth = W-right;
+  const chartHeight = bottom-top;
+
+  function priceY(price){
+    return bottom-((price-minPrice)/range)*chartHeight;
+  }
+
+  // Grid
+  ctx.strokeStyle = "#242424";
+  ctx.lineWidth = 1;
+
+  for(let i=0;i<=5;i++){
+
+    const y = top+(chartHeight/5)*i;
+
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(chartWidth,y);
+    ctx.stroke();
+
+    const price = maxPrice-(range/5)*i;
+
+    ctx.fillStyle = "#999";
+    ctx.font = "12px Arial";
+    ctx.fillText(price.toFixed(2),chartWidth+8,y+4);
+  }
+
+  // Candles
+  const slot = chartWidth/bars.length;
+  const candleWidth = Math.max(3,slot*0.65);
+
+  bars.forEach((b,i)=>{
+
+    const open = Number(b.open);
+    const close = Number(b.close);
+    const high = Number(b.high);
+    const low = Number(b.low);
+
+    const x = i*slot+slot/2;
+
+    const color =
+      close>=open ? "#20c997" : "#ff5252";
+
+    // Wick
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x,priceY(high));
+    ctx.lineTo(x,priceY(low));
+    ctx.stroke();
+
+    // Body
+    ctx.fillStyle = color;
+
+    const yOpen = priceY(open);
+    const yClose = priceY(close);
+
+    ctx.fillRect(
+      x-candleWidth/2,
+      Math.min(yOpen,yClose),
+      candleWidth,
+      Math.max(2,Math.abs(yClose-yOpen))
+    );
+  });
+
+  // Chart title
+  ctx.fillStyle = "#e4c36b";
+  ctx.font = "bold 18px Arial";
+  ctx.fillText("FTW • XAUUSD",15,22);
+
+  // Latest close
+  const last = bars[bars.length-1];
+
+  ctx.fillStyle = "#20c997";
+  ctx.font = "bold 13px Arial";
+  ctx.fillText(
+    Number(last.close).toFixed(2),
+    chartWidth+5,
+    priceY(Number(last.close))-8
+  );
+}
+
+
+function drawFTWMessage(message){
+
+  const canvas = document.getElementById("ftwCandleCanvas");
+  if(!canvas) return;
+
+  const ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = "#080b0b";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  ctx.fillStyle = "#ff5252";
+  ctx.font = "bold 18px Arial";
+  ctx.fillText(message,30,150);
+}
+
+
+// Timeframe buttons
+function setFTWTimeframe(timeframe){
+
+  ftwTimeframe = timeframe;
+  loadFTWCandles();
+}
+
+
+// First connection
+loadFTWCandles();
+
+
+// Refresh every 30 seconds
+if(ftwRefreshTimer){
+  clearInterval(ftwRefreshTimer);
+}
+
+ftwRefreshTimer = setInterval(
+  loadFTWCandles,
+  30000
+);
 </script>
+
 </body>
 </html>
 
