@@ -165,12 +165,12 @@ html,body{
 body.ftw-fullscreen nav{
   display:none !important;
 }
-
 body.ftw-fullscreen #liveMarket,
 body.ftw-fullscreen #about,
 body.ftw-fullscreen #aiHub,
-body.ftw-fullscreen #activeXAUUSD{
-  position:fixed !important;
+body.ftw-fullscreen #activeXAUUSD,
+body.ftw-fullscreen #ftwAnalysisPage{
+ position:fixed !important;
   inset:0 !important;
   width:100vw !important;
   height:100dvh !important;
@@ -992,8 +992,31 @@ style="
     <button onclick="setFTWTimeframe('1d')">D1</button>
   </div>
 
-  
-<!-- FTW AI MARKET INTELLIGENCE -->
+
+  <!-- BOTTOM TERMINAL NAV -->
+  <div style="position:sticky;bottom:0;display:flex;justify-content:space-around;background:#111318;border-top:1px solid #80672d;margin:18px -12px -12px;padding:13px 3px;z-index:10;">
+
+    <button onclick="showPage('liveMarket')" style="background:none;color:#aaa;border:0;font-size:11px;">Quotes</button>
+
+    <button onclick="document.getElementById('ftwChart').scrollIntoView({behavior:'smooth'})" style="background:none;color:#e4c36b;border:0;font-size:11px;">Charts</button>
+
+    <button onclick="showPage('ftwAnalysisPage')" style="background:none;color:#e4c36b;border:0;font-size:11px;">Analysis</button>
+
+    <button onclick="document.getElementById('ftwChartStatus').scrollIntoView({behavior:'smooth'})" style="background:none;color:#aaa;border:0;font-size:11px;">History</button>
+
+    <button onclick="showPage('messages')" style="background:none;color:#aaa;border:0;font-size:11px;">Messages</button>
+
+  </div>
+
+</section>
+ <!-- FTW SEPARATE ANALYSIS PAGE -->
+<section id="ftwAnalysisPage" class="card hidden">
+
+  <button onclick="showPage('activeXAUUSD')"
+    style="background:#151a20;color:#e4c36b;border:1px solid #80672d;padding:10px 15px;border-radius:8px;">
+    ← BACK TO CHART
+  </button>
+ <!-- FTW AI MARKET INTELLIGENCE -->
 <div id="ftwAnalysis" style="margin-top:20px;background:#0d1117;border:1px solid #80672d;border-radius:14px;padding:16px;">
 
   <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1085,23 +1108,20 @@ style="
   </p>
 
 </div>
+<!-- FTW ANALYSIS BOTTOM NAV -->
+<div id="ftwTerminalNav" style="position:sticky;bottom:0;display:flex;justify-content:space-around;background:#111318;border-top:1px solid #80672d;margin:18px -12px -12px;padding:13px 3px;z-index:10;">
 
+  <button onclick="showPage('liveMarket')" style="background:none;color:#aaa;border:0;font-size:11px;">Quotes</button>
 
-  <!-- BOTTOM TERMINAL NAV -->
-  <div style="position:sticky;bottom:0;display:flex;justify-content:space-around;background:#111318;border-top:1px solid #80672d;margin:18px -12px -12px;padding:13px 3px;z-index:10;">
+  <button onclick="showPage('activeXAUUSD')" style="background:none;color:#aaa;border:0;font-size:11px;">Charts</button>
 
-    <button onclick="showPage('liveMarket')" style="background:none;color:#aaa;border:0;font-size:11px;">Quotes</button>
+  <button onclick="showPage('ftwAnalysisPage')" class="nav-active" style="background:#29200d;color:#e4c36b;border:1px solid #80672d;border-radius:8px;padding:7px 10px;font-size:11px;">Analysis</button>
 
-    <button onclick="document.getElementById('ftwChart').scrollIntoView({behavior:'smooth'})" style="background:none;color:#e4c36b;border:0;font-size:11px;">Charts</button>
+  <button onclick="showPage('activeXAUUSD')" style="background:none;color:#aaa;border:0;font-size:11px;">History</button>
 
-    <button onclick="document.getElementById('ftwAnalysis').scrollIntoView({behavior:'smooth'})" style="background:none;color:#e4c36b;border:0;font-size:11px;">Analysis</button>
+  <button onclick="showPage('messages')" style="background:none;color:#aaa;border:0;font-size:11px;">Messages</button>
 
-    <button onclick="document.getElementById('ftwChartStatus').scrollIntoView({behavior:'smooth'})" style="background:none;color:#aaa;border:0;font-size:11px;">History</button>
-
-    <button onclick="showPage('messages')" style="background:none;color:#aaa;border:0;font-size:11px;">Messages</button>
-
-  </div>
-
+</div>
 </section>
 
 
@@ -1216,15 +1236,12 @@ async function startApp(){
  showPage("home");
 }
 
-
-
-
 function showPage(page){
 
   // HIDE / SHOW PAGES
   ["home","explore","create","profile","publicProfile",
    "notifications","about","messages","aiHub","trust",
-   "liveMarket","activeXAUUSD"]
+   "liveMarket","activeXAUUSD","ftwAnalysisPage"]
   .forEach(p=>{
 
     const section = document.getElementById(p);
@@ -1238,11 +1255,11 @@ function showPage(page){
   // FULL SCREEN PAGES
   document.body.classList.toggle(
     "ftw-fullscreen",
-    ["liveMarket","about","aiHub","activeXAUUSD"].includes(page)
+    ["liveMarket","about","aiHub","activeXAUUSD","ftwAnalysisPage"].includes(page)
   );
 
   // ACTIVE GOLD NAVIGATION
-  document.querySelectorAll("nav button").forEach(btn=>{
+  document.querySelectorAll("nav button, #ftwTerminalNav button").forEach(btn=>{
     const isActive = btn.getAttribute("onclick")?.includes(
       "showPage('" + page + "')"
     );
