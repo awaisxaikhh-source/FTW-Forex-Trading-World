@@ -1775,113 +1775,186 @@ async function sendNotification(recipientId,type,postId=null,message=""){
  }
 
  
+
 async function toggleLike(postId,isLiked,location="feed"){
 
- const prefix=location==="public"?"public-":"";
- const button=document.getElementById(prefix+"like-"+postId);
- const count=document.getElementById(prefix+"likes-"+postId);
+  const prefix=location==="public"?"public-":"";
+  const button=document.getElementById(prefix+"like-"+postId);
+  const count=document.getElementById(prefix+"likes-"+postId);
 
- if(!button || !count || !currentUser)return;
+  if(!button || !count || !currentUser)return;
 
- button.disabled=true;
+  if(!window.ftwLikeBusy) window.ftwLikeBusy=new Set();
+  if(window.ftwLikeBusy.has(postId))return;
 
- const oldCount=Number(count.innerText)||0;
+  window.ftwLikeBusy.add(postId);
 
- const {data:existing,error:checkError}=await db
-  .from("likes")
-  .select("post_id")
-  .eq("post_id",postId)
-  .eq("user_id",currentUser.id)
-  .maybeSingle();
+  const oldCount=Number(count.innerText)||0;
+  const oldLiked=isLiked;
+  const newLiked=!isLiked;
 
- if(checkError){
-  status("Like check error: "+checkError.message);
-  button.disabled=false;
-  return;
- }
+  // PREMIUM HEART ICON
+  const heart=`
+    <svg width="21" height="21" viewBox="0 0 24 24"
+      fill="${newLiked?"#e5b94e":"none"}"
+      stroke="${newLiked?"#e5b94e":"currentColor"}"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round">
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/>
+    </svg>
+  `;
 
- let error=null;
- let newLiked=false;
+  // INSTANT VISUAL UPDATE
+  button.innerHTML=heart;
+  button.style.cssText=`
+    background:transparent;
+    border:0;
+    padding:4px;
+    margin:0;
+    color:${newLiked?"#e5b94e":"#aaa"};
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform .2s ease,color .2s ease;
+    vertical-align:middle;
+  `;
 
- if(existing && isLiked){
+  button.style.transform="scale(1.25)";
+  setTimeout(()=>{
+    button.style.transform="scale(1)";
+  },180);
 
-  const result=await db.from("likes")
-   .delete()
-   .eq("post_id",postId)
-   .eq("user_id",currentUser.id);
+  button.setAttribute("aria-label",newLiked?"Unlike":"Like");
 
-  error=result.error;
-  newLiked=false;
-
- }else if(!existing && !isLiked){
-
-  const result=await db.from("likes").insert({
-   post_id:postId,
-   user_id:currentUser.id
-  });
-
-  error=result.error;
-  newLiked=true;
-
- }else{
-
-  newLiked=!!existing;
-
- }
-
- if(error){
-  status("Like error: "+error.message);
- }else{
-
-  count.innerText=Math.max(0,oldCount+(newLiked?(!existing?1:0):(existing?-1:0)));
-
-  button.innerText=newLiked?"❤️ Unlike":"❤️ Like";
+  count.innerText=Math.max(0,oldCount+(newLiked?1:-1));
 
   button.setAttribute(
-   "onclick",
-   `toggleLike('${postId}',${newLiked},'${location}')`
+    "onclick",
+    `toggleLike('${postId}',${newLiked},'${location}')`
   );
 
-  if(newLiked && !existing){
+  try{
 
-   const {data:post}=await db.from("posts")
-    .select("user_id")
-    .eq("id",postId)
-    .single();
+    // DATABASE UPDATE IN BACKGROUND
+    let result;
 
-   if(post && post.user_id!==currentUser.id){
-    await sendNotification(
-     post.user_id,
-     "like",
-     postId,
-     "liked your post"
+    if(newLiked){
+
+      result=await db.from("likes").insert({
+        post_id:postId,
+        user_id:currentUser.id
+      });
+
+    }else{
+
+      result=await db.from("likes").delete()
+        .eq("post_id",postId)
+        .eq("user_id",currentUser.id);
+
+    }
+
+    if(result.error)throw result.error;
+
+    // NOTIFICATION IN BACKGROUND
+    if(newLiked){
+
+      db.from("posts")
+        .select("user_id")
+        .eq("id",postId)
+        .maybeSingle()
+        .then(({data:post})=>{
+
+          if(post && post.user_id!==currentUser.id){
+            return sendNotification(
+              post.user_id,
+              "like",
+              postId,
+              "liked your post"
+            );
+          }
+
+        })
+        .catch(error=>console.log(error));
+
+    }
+
+  }catch(error){
+
+    // ROLLBACK IF DATABASE FAILS
+    button.innerHTML=`
+      <svg width="21" height="21" viewBox="0 0 24 24"
+        fill="${oldLiked?"#e5b94e":"none"}"
+        stroke="${oldLiked?"#e5b94e":"currentColor"}"
+        stroke-width="1.8">
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/>
+      </svg>`;
+
+    count.innerText=oldCount;
+
+    button.setAttribute(
+      "onclick",
+      `toggleLike('${postId}',${oldLiked},'${location}')`
     );
-   }
-  }
- }
 
- button.disabled=false;
+    status("Like error: "+error.message);
+
+  }finally{
+
+    window.ftwLikeBusy.delete(postId);
+
+  }
+
 }
 
 
- async function recordPostView(postId){
- if(!currentUser)return;
+// FTW INSTANT VIEW SYSTEM
+window.ftwViewBusy = window.ftwViewBusy || new Set();
 
- const {data:existing}=await db.from("post_views")
-  .select("id")
-  .eq("post_id",postId)
-  .eq("user_id",currentUser.id)
-  .maybeSingle();
+async function recordPostView(postId){
 
- if(!existing){
-  const {error}=await db.from("post_views").insert({
-   post_id:postId,
-   user_id:currentUser.id
-  });
+  if(!currentUser || !postId) return;
 
-  if(error)console.log("View error:",error.message);
- }
- }
+  if(window.ftwViewBusy.has(postId)) return;
+
+  window.ftwViewBusy.add(postId);
+
+  try{
+
+    const {data:existing,error:checkError} = await db
+      .from("post_views")
+      .select("id")
+      .eq("post_id",postId)
+      .eq("user_id",currentUser.id)
+      .maybeSingle();
+
+    if(checkError){
+      console.log("View check error:",checkError.message);
+      return;
+    }
+
+    if(existing) return;
+
+    const {error} = await db
+      .from("post_views")
+      .insert({
+        post_id:postId,
+        user_id:currentUser.id
+      });
+
+    if(error){
+      console.log("View error:",error.message);
+    }
+
+  }catch(error){
+    console.log("FTW View Error:",error.message);
+  }finally{
+    window.ftwViewBusy.delete(postId);
+  }
+}
+
+ 
  function toggleCommentReplies(boxId,button){
 
  const box=document.getElementById(boxId);
@@ -1917,6 +1990,7 @@ async function togglePostComments(postId,location="feed"){
  }
 
 }
+
 async function loadComments(postId,location="feed"){
 
  const prefix=location==="public"
@@ -1924,11 +1998,16 @@ async function loadComments(postId,location="feed"){
  : location==="my"
  ? "my-"
  : "";
+
  const target=document.getElementById(prefix+"comments-"+postId);
 
  if(!target)return;
 
- target.innerHTML="Loading comments...";
+ target.innerHTML=`
+  <div style="text-align:center;padding:14px;color:#d6b44c;font-size:12px">
+   ◈ LOADING COMMENTS...
+  </div>
+ `;
 
  const {data,error}=await db.from("comments")
   .select("*")
@@ -1940,69 +2019,78 @@ async function loadComments(postId,location="feed"){
   return;
  }
 
- const {data:profiles}=await db
-  .from("profiles")
-  .select("id,username");
+ const [profileResult] = await Promise.all([
+  db.from("profiles").select("id,username")
+ ]);
 
  const names={};
 
- (profiles||[]).forEach(p=>{
+ (profileResult.data||[]).forEach(p=>{
   names[p.id]=p.username;
  });
 
- const roots=(data||[]).filter(c=>!c.parent_id);
+ const allComments=data||[];
+ const roots=allComments.filter(c=>!c.parent_id);
 
  target.innerHTML=roots.map(c=>{
 
-  const replies=(data||[]).filter(r=>r.parent_id===c.id);
+  const replies=allComments.filter(r=>r.parent_id===c.id);
   const replyCount=replies.length;
 
   return `
-   <div style="padding:12px 4px;margin:8px 0">
+   <div style="padding:10px 3px;margin:7px 0">
 
-    <div style="background:#242424;padding:12px 15px;border-radius:16px;display:inline-block;max-width:95%">
+    <div style="
+     background:#171717;
+     border:1px solid #29251a;
+     padding:11px 14px;
+     border-radius:15px;
+     display:inline-block;
+     max-width:95%;
+    ">
 
-     <b style="color:#d6b44c;font-size:14px">
+     <b style="color:#d6b44c;font-size:13px">
       @${escapeHTML(names[c.user_id]||"Trader")}
      </b>
 
-     <p style="margin:7px 0 2px;word-break:break-word">
+     <p style="margin:6px 0 2px;word-break:break-word;font-size:14px">
       ${escapeHTML(c.content)}
      </p>
 
     </div>
 
-    <div style="display:flex;align-items:center;gap:22px;margin:7px 0 5px 12px">
+    <div style="display:flex;align-items:center;gap:17px;margin:6px 0 5px 12px">
 
      <button type="button"
-      style="background:none;border:0;color:#aaa;padding:3px;font-size:13px;font-weight:bold"
+      style="background:none;border:0;color:#c5a044;padding:4px;font-size:12px;font-weight:bold"
       onclick="toggleReplyBox('${prefix}replyBox-${c.id}')">
-      Reply
+      ↩ Reply
      </button>
 
      ${replyCount>0?`
       <button type="button"
-       style="background:none;border:0;color:#aaa;padding:3px;font-size:13px;font-weight:bold"
+       style="background:none;border:0;color:#aaa;padding:4px;font-size:12px;font-weight:bold"
        onclick="toggleCommentReplies('${prefix}replies-${c.id}',this)">
-       View ${replyCount} replies
+       ◈ View ${replyCount} replies
       </button>
      `:""}
 
     </div>
 
     <div id="${prefix}replies-${c.id}"
-     style="display:none;margin-left:28px;border-left:2px solid #555;padding-left:12px">
+     data-count="${replyCount}"
+     style="display:none;margin-left:22px;border-left:2px solid #80672d;padding-left:12px">
 
      ${replies.map(r=>`
-      <div style="margin:10px 0">
+      <div style="margin:9px 0">
 
-       <div style="background:#242424;padding:10px 13px;border-radius:15px;display:inline-block;max-width:100%">
+       <div style="background:#1d1d1d;padding:10px 13px;border-radius:13px;display:inline-block;max-width:100%">
 
-        <b style="color:#d6b44c;font-size:13px">
+        <b style="color:#d6b44c;font-size:12px">
          @${escapeHTML(names[r.user_id]||"Trader")}
         </b>
 
-        <p style="margin:6px 0 0;word-break:break-word">
+        <p style="margin:5px 0 0;word-break:break-word;font-size:13px">
          ${escapeHTML(r.content)}
         </p>
 
@@ -2020,10 +2108,10 @@ async function loadComments(postId,location="feed"){
 
       <input id="${prefix}replyInput-${c.id}"
        placeholder="Write a reply..."
-       style="flex:1;min-width:0;border-radius:25px;padding:12px 15px">
+       style="flex:1;min-width:0;border-radius:25px;padding:11px 14px">
 
       <button type="button"
-       style="border-radius:50%;width:42px;height:42px;padding:0"
+       style="background:linear-gradient(135deg,#d6b44c,#80672d);color:#090909;border:0;border-radius:50%;width:39px;height:39px;padding:0"
        onclick="addReply('${postId}','${c.id}','${location}')">
        ➤
       </button>
@@ -2042,10 +2130,10 @@ async function loadComments(postId,location="feed"){
 
    <input id="${prefix}comment-${postId}"
     placeholder="Write a comment..."
-    style="flex:1;min-width:0;border-radius:25px;padding:13px 16px">
+    style="flex:1;min-width:0;border-radius:25px;padding:12px 15px">
 
    <button type="button"
-    style="border-radius:50%;width:44px;height:44px;padding:0"
+    style="background:linear-gradient(135deg,#d6b44c,#80672d);color:#090909;border:0;border-radius:50%;width:42px;height:42px;padding:0;font-weight:bold"
     onclick="addComment('${postId}','${location}')">
     ➤
    </button>
@@ -2054,6 +2142,7 @@ async function loadComments(postId,location="feed"){
  `;
 
 }
+
 
 async function addComment(postId,location="feed"){
  const prefix=location==="public"
@@ -2432,37 +2521,104 @@ async function openPublicProfile(userId){
 }
 
  
+
 async function followPublicUser(userId,isFollowing){
- if(userId===currentUser.id)return;
 
- let result;
+  if(userId===currentUser.id)return;
 
- if(isFollowing){
-  result=await db.from("follows").delete()
-   .eq("follower_id",currentUser.id)
-   .eq("following_id",userId);
- }else{
-  result=await db.from("follows").insert({
-   follower_id:currentUser.id,
-   following_id:userId
-  });
- }
+  // Prevent double clicks
+  if(!followPublicUser.busy){
+    followPublicUser.busy=new Set();
+  }
 
- if(result.error){
-  status("Follow error: "+result.error.message);
-  return;
- }
+  if(followPublicUser.busy.has(userId))return;
 
- if(!isFollowing){
-  await sendNotification(
-   userId,
-   "follow",
-   null,
-   "started following you"
-  );
- }
+  followPublicUser.busy.add(userId);
 
- await openPublicProfile(userId);
+  const btn=document.getElementById("publicFollowButton");
+  const stats=document.getElementById("publicFollowStats");
+
+  const oldText=btn?.innerText;
+  const oldStats=stats?.innerText;
+
+  // INSTANT UI UPDATE
+  if(btn){
+    btn.innerText=isFollowing?"Follow":"Following";
+    btn.disabled=true;
+    btn.style.opacity="0.7";
+  }
+
+  if(stats){
+    stats.innerText=oldStats.replace(
+      /Followers:\s*(\d+)/,
+      (match,count)=>
+        "Followers: "+Math.max(0,Number(count)+(isFollowing?-1:1))
+    );
+  }
+
+  // Update button for next action
+  if(btn){
+    btn.onclick=()=>followPublicUser(userId,!isFollowing);
+  }
+
+  try{
+
+    let result;
+
+    if(isFollowing){
+
+      result=await db.from("follows").delete()
+        .eq("follower_id",currentUser.id)
+        .eq("following_id",userId);
+
+    }else{
+
+      result=await db.from("follows").insert({
+        follower_id:currentUser.id,
+        following_id:userId
+      });
+
+    }
+
+    if(result.error)throw result.error;
+
+    // Send notification in background
+    if(!isFollowing){
+      sendNotification(
+        userId,
+        "follow",
+        null,
+        "started following you"
+      ).catch(error=>{
+        console.log("Notification error:",error);
+      });
+    }
+
+  }catch(error){
+
+    // RESTORE UI IF DATABASE FAILS
+    if(btn){
+      btn.innerText=oldText;
+      btn.onclick=()=>followPublicUser(userId,isFollowing);
+    }
+
+    if(stats){
+      stats.innerText=oldStats;
+    }
+
+    status("Follow error: "+error.message);
+
+  }finally{
+
+    followPublicUser.busy.delete(userId);
+
+    if(btn){
+      btn.disabled=false;
+      btn.style.opacity="1";
+    }
+
+  }
+
 }
 
 
