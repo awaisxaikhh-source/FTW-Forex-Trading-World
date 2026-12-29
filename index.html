@@ -2184,126 +2184,251 @@ async function searchUsers(){
 }
 
 async function openPublicProfile(userId){
- const {data:user,error}=await db.from("profiles")
-  .select("*").eq("id",userId).maybeSingle();
 
- if(error||!user){
-  status("Profile not found.");
-  return;
- }
+  // STEP 1: OPEN PROFILE IMMEDIATELY
+  showPage("publicProfile");
 
- document.getElementById("publicAvatar").src=
-  user.avatar_url||"https://placehold.co/120x120?text=FTW";
+  const avatar = document.getElementById("publicAvatar");
+  const username = document.getElementById("publicUsername");
+  const bio = document.getElementById("publicBio");
+  const stats = document.getElementById("publicStats");
+  const followStats = document.getElementById("publicFollowStats");
+  const postsBox = document.getElementById("publicPosts");
 
- document.getElementById("publicUsername").innerText=
-  "@"+(user.username||"Trader");
+  // STEP 2: SKELETON STYLE
+  if(!document.getElementById("ftwProfileSkeletonCSS")){
+    const style = document.createElement("style");
+    style.id = "ftwProfileSkeletonCSS";
+    style.textContent = `
+      .ftw-skeleton{
+        background:linear-gradient(
+          90deg,#171717 25%,#303030 50%,#171717 75%
+        );
+        background-size:200% 100%;
+        animation:ftwSkeleton 1.3s infinite;
+        border-radius:8px;
+      }
+      @keyframes ftwSkeleton{
+        100%{background-position:-200% 0}
+      }
+      .ftw-skeleton-line{
+        height:13px;
+        margin:12px 0;
+        max-width:100%;
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
- document.getElementById("publicBio").innerText=user.bio||"";
+  // STEP 3: SHOW LOADING UI
+  if(avatar){
+    avatar.src="https://placehold.co/120x120?text=FTW";
+  }
 
- const {count:followers}=await db.from("follows")
-  .select("*",{count:"exact",head:true})
-  .eq("following_id",userId);
+  if(username) username.innerText="Loading profile...";
+  if(bio) bio.innerHTML='<div class="ftw-skeleton ftw-skeleton-line"></div>';
+  if(stats) stats.innerText="Loading posts...";
+  if(followStats) followStats.innerText="Loading followers...";
 
- const {count:following}=await db.from("follows")
-  .select("*",{count:"exact",head:true})
-  .eq("follower_id",userId);
+  if(postsBox){
+    postsBox.innerHTML=Array(3).fill(`
+      <div class="post">
+        <div class="ftw-skeleton ftw-skeleton-line" style="width:65%"></div>
+        <div class="ftw-skeleton" style="height:160px;margin:15px 0"></div>
+        <div class="ftw-skeleton ftw-skeleton-line" style="width:40%"></div>
+      </div>
+    `).join("");
+  }
 
- const {data:posts}=await db.from("posts")
-  .select("*").eq("user_id",userId)
-  .order("created_at",{ascending:false});
+  try{
 
- document.getElementById("publicStats").innerText=
-  "Posts: "+(posts?.length||0);
+    // STEP 4: LOAD PROFILE AND DATA IN PARALLEL
+    const [userResult,postsResult,followersResult,
+      followingResult,existingResult] = await Promise.all([
 
- document.getElementById("publicFollowStats").innerText=
-  "Followers: "+(followers||0)+" | Following: "+(following||0);
+      db.from("profiles")
+        .select("*").eq("id",userId).maybeSingle(),
 
- const {data:existing}=await db.from("follows")
-  .select("following_id")
-  .eq("follower_id",currentUser.id)
-  .eq("following_id",userId);
+      db.from("posts")
+        .select("*").eq("user_id",userId)
+        .order("created_at",{ascending:false}),
 
- const isFollowing=!!existing?.length;
- const btn=document.getElementById("publicFollowButton");
+      db.from("follows")
+        .select("*",{count:"exact",head:true})
+        .eq("following_id",userId),
 
- btn.innerText=isFollowing?"Unfollow":"Follow";
- btn.onclick=()=>followPublicUser(userId,isFollowing);
- const oldMsgBtn=document.getElementById("publicMessageButton");
-if(oldMsgBtn) oldMsgBtn.remove();
+      db.from("follows")
+        .select("*",{count:"exact",head:true})
+        .eq("follower_id",userId),
 
-btn.insertAdjacentHTML("afterend",`
- <button id="publicMessageButton"
-  onclick="showPage('messages');openChat('${userId}')"
-  style="margin-top:10px">
-  💬 Message
- </button>
-`);
+      db.from("follows")
+        .select("following_id")
+        .eq("follower_id",currentUser.id)
+        .eq("following_id",userId)
+    ]);
 
- let html="";
+    const user=userResult.data;
+    const posts=postsResult.data||[];
 
-for(const p of (posts||[])){
+    if(userResult.error || !user){
+      if(username) username.innerText="Profile not found";
+      if(postsBox) postsBox.innerHTML="Profile not found.";
+      return;
+    }
 
- const [likes,comments,views]=await Promise.all([
-  db.from("likes").select("*",{count:"exact",head:true}).eq("post_id",p.id),
-  db.from("comments").select("*",{count:"exact",head:true}).eq("post_id",p.id),
-  db.from("post_views").select("*",{count:"exact",head:true}).eq("post_id",p.id)
- ]);
+    // STEP 5: DISPLAY PROFILE
+    if(avatar){
+      avatar.src=user.avatar_url||
+        "https://placehold.co/120x120?text=FTW";
+    }
 
- const {data:myLike}=await db.from("likes")
-  .select("id")
-  .eq("post_id",p.id)
-  .eq("user_id",currentUser.id)
-  .maybeSingle();
+    if(username){
+      username.innerText="@"+(user.username||"Trader");
+    }
 
- const isLiked=!!myLike;
+    if(bio){
+      bio.innerText=user.bio||"";
+    }
 
- html+=`
-  <div class="post">
+    if(stats){
+      stats.innerText="Posts: "+posts.length;
+    }
 
-   <p>${escapeHTML(p.content||"")}</p>
+    if(followStats){
+      followStats.innerText=
+        "Followers: "+(followersResult.count||0)+
+        " | Following: "+(followingResult.count||0);
+    }
 
-   ${p.image_url ? (
- /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url)
- ? `<video src="${escapeHTML(p.image_url)}"
-     controls playsinline
-     style="width:100%;max-height:400px;border-radius:10px">
-    </video>`
- : `<img src="${escapeHTML(p.image_url)}"
-     style="width:100%;border-radius:10px">`
-) : ""}
+    // STEP 6: FOLLOW BUTTON
+    const isFollowing=!!existingResult.data?.length;
+    const btn=document.getElementById("publicFollowButton");
 
-   <p>👁️ ${views.count??0} Views</p>
+    if(btn){
+      btn.innerText=isFollowing?"Unfollow":"Follow";
+      btn.onclick=()=>followPublicUser(userId,isFollowing);
+    }
 
-  <button id="public-like-${p.id}"
-    onclick="toggleLike('${p.id}',${isLiked},'public')">
-    ❤️ ${isLiked?"Unlike":"Like"}
-</button>
+    // STEP 7: MESSAGE BUTTON
+    const oldMsgBtn=document.getElementById("publicMessageButton");
+    if(oldMsgBtn) oldMsgBtn.remove();
 
-<span id="public-likes-${p.id}">${likes.count??0}</span> Likes
+    if(btn){
+      btn.insertAdjacentHTML("afterend",`
+        <button id="publicMessageButton"
+          onclick="showPage('messages');openChat('${userId}')"
+          style="margin-top:10px">
+          💬 Message
+        </button>
+      `);
+    }
 
-   <button class="secondary"
- onclick="togglePostComments('${p.id}','public')">
- 💬 ${comments.count??0} Comments
-</button>
+    // STEP 8: LOAD ALL POST DETAILS IN PARALLEL
+    const enrichedPosts=await Promise.all(posts.map(async p=>{
 
-<div id="public-comments-${p.id}" style="display:none"></div>
+      const [likes,comments,views,myLike]=await Promise.all([
 
-   <small>${new Date(p.created_at).toLocaleString()}</small>
+        db.from("likes")
+          .select("*",{count:"exact",head:true})
+          .eq("post_id",p.id),
 
-  </div>
- `;
-}
+        db.from("comments")
+          .select("*",{count:"exact",head:true})
+          .eq("post_id",p.id),
 
-document.getElementById("publicPosts").innerHTML=
- html||"No public posts yet.";
- console.log("Public profile posts loaded:",posts?.length||0);
-console.log("Public posts HTML:",html);
+        db.from("post_views")
+          .select("*",{count:"exact",head:true})
+          .eq("post_id",p.id),
 
-for(const p of (posts||[])){
- await loadComments(p.id,"public");
-}
+        db.from("likes")
+          .select("id")
+          .eq("post_id",p.id)
+          .eq("user_id",currentUser.id)
+          .maybeSingle()
 
- showPage("publicProfile");
+      ]);
+
+      return {
+        post:p,
+        likes:likes.count??0,
+        comments:comments.count??0,
+        views:views.count??0,
+        isLiked:!!myLike.data
+      };
+
+    }));
+
+    // STEP 9: DISPLAY POSTS
+    let html="";
+
+    for(const item of enrichedPosts){
+
+      const p=item.post;
+
+      html+=`
+        <div class="post">
+
+          <p>${escapeHTML(p.content||"")}</p>
+
+          ${p.image_url ? (
+            /\.(mp4|webm|ogg|mov)(\?|$)/i.test(p.image_url)
+            ? `<video src="${escapeHTML(p.image_url)}"
+                controls playsinline
+                style="width:100%;max-height:400px;border-radius:10px">
+               </video>`
+            : `<img src="${escapeHTML(p.image_url)}"
+                style="width:100%;border-radius:10px">`
+          ) : ""}
+
+          <p>👁️ ${item.views} Views</p>
+
+          <button id="public-like-${p.id}"
+            onclick="toggleLike('${p.id}',${item.isLiked},'public')">
+            ❤️ ${item.isLiked?"Unlike":"Like"}
+          </button>
+
+          <span id="public-likes-${p.id}">
+            ${item.likes}
+          </span> Likes
+
+          <button class="secondary"
+            onclick="togglePostComments('${p.id}','public')">
+            💬 ${item.comments} Comments
+          </button>
+
+          <div id="public-comments-${p.id}"
+            style="display:none"></div>
+
+          <small>${new Date(p.created_at).toLocaleString()}</small>
+
+        </div>
+      `;
+    }
+
+    if(postsBox){
+      postsBox.innerHTML=html||"No public posts yet.";
+    }
+
+    console.log("FTW profile loaded:",user.username);
+    console.log("Public posts loaded:",posts.length);
+
+    // STEP 10: LOAD COMMENTS IN BACKGROUND
+    Promise.all(
+      posts.map(p=>loadComments(p.id,"public"))
+    ).catch(error=>{
+      console.log("Comments loading:",error);
+    });
+
+  }catch(error){
+
+    console.error("Public profile error:",error);
+
+    if(postsBox){
+      postsBox.innerHTML="Unable to load profile. Please try again.";
+    }
+
+  }
+
 }
 
  
