@@ -3687,18 +3687,22 @@ async function loadFTWCandles(){
     console.log("Timeframe:", interval);
     console.log("Candles:", ftwBars.length);
 
-  }catch(error){
+  
+}catch(error){
 
-    console.error("FTW Chart Error:", error);
+  console.error("FTW Chart Error:", error);
 
-    if(status){
-      status.innerText = "DATA CONNECTION FAILED";
-      status.style.color = "#ff5252";
-    }
+  const errorMessage = error.message || "Unknown error";
 
-    drawFTWMessage("DATA CONNECTION FAILED");
+  if(status){
+    status.innerText = "API ERROR: " + errorMessage;
+    status.style.color = "#ff5252";
   }
+
+  drawFTWMessage("API ERROR: " + errorMessage);
 }
+}
+
 
  
 function drawFTWCandles(){
