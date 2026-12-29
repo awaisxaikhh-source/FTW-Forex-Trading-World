@@ -4067,6 +4067,153 @@ ftwRefreshTimer = setInterval(
 );
 </script>
 
+<!-- FTW LUXURY WELCOME INTRO -->
+<style>
+#ftwWelcomeIntro{
+  position:fixed;
+  inset:0;
+  z-index:999999;
+  background:radial-gradient(ellipse at center,#191407 0%,#080808 48%,#000 100%);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  text-align:center;
+  padding:20px;
+  opacity:1;
+  transition:opacity 1.2s ease;
+}
+
+#ftwWelcomeIntro.hide{
+  opacity:0;
+  pointer-events:none;
+}
+
+.ftw-welcome-line{
+  color:#d8b65c;
+  font-family:Georgia,serif;
+  font-size:clamp(27px,7vw,43px);
+  font-weight:bold;
+  letter-spacing:3px;
+  text-shadow:0 0 20px #b38a36;
+  min-height:48px;
+}
+
+#ftwWelcomeText{
+  color:#f3d58a;
+  font-family:Georgia,serif;
+  font-size:clamp(20px,5vw,30px);
+  letter-spacing:3px;
+  margin-top:12px;
+  min-height:75px;
+  max-width:100%;
+  text-shadow:0 0 15px #b58a3c;
+}
+
+#ftwWelcomeCrown{
+  font-size:65px;
+  color:#e6c36b;
+  margin-top:22px;
+  opacity:0;
+  transform:scale(.3);
+  transition:all 1.2s ease;
+  text-shadow:0 0 30px #d4a63e;
+}
+
+#ftwWelcomeCrown.show{
+  opacity:1;
+  transform:scale(1);
+}
+
+.ftw-welcome-sub{
+  color:#a58b53;
+  font-size:10px;
+  letter-spacing:5px;
+  margin-top:20px;
+  opacity:0;
+  transition:opacity 1s;
+}
+
+.ftw-welcome-sub.show{
+  opacity:1;
+}
+
+.ftw-welcome-line::after,
+#ftwWelcomeText::after{
+  content:"|";
+  animation:ftwCursor .7s infinite;
+}
+
+@keyframes ftwCursor{
+  50%{opacity:0}
+}
+</style>
+
+<div id="ftwWelcomeIntro">
+  <div class="ftw-welcome-line" id="ftwWelcomeHeading"></div>
+  <div id="ftwWelcomeText"></div>
+  <div id="ftwWelcomeCrown">♛</div>
+  <div class="ftw-welcome-sub" id="ftwWelcomeSub">
+    TRADE • CONNECT • DOMINATE
+  </div>
+</div>
+
+<script>
+(function(){
+
+  const intro = document.getElementById("ftwWelcomeIntro");
+  const heading = document.getElementById("ftwWelcomeHeading");
+  const title = document.getElementById("ftwWelcomeText");
+  const crown = document.getElementById("ftwWelcomeCrown");
+  const sub = document.getElementById("ftwWelcomeSub");
+
+  if(!intro) return;
+
+  function typeText(element,text,speed,callback){
+    let i=0;
+    function write(){
+      if(i<text.length){
+        element.textContent += text.charAt(i);
+        i++;
+        setTimeout(write,speed);
+      }else if(callback){
+        callback();
+      }
+    }
+    write();
+  }
+
+  typeText(heading,"WELCOME TO",120,function(){
+
+    setTimeout(function(){
+
+      typeText(title,"FTW FOREX TRADING WORLD",100,function(){
+
+        setTimeout(function(){
+          crown.classList.add("show");
+          sub.classList.add("show");
+
+          setTimeout(function(){
+            intro.classList.add("hide");
+
+            setTimeout(function(){
+              intro.remove();
+            },1300);
+
+          },2200);
+
+        },500);
+
+      });
+
+    },500);
+
+  });
+
+})();
+</script>
+<!-- END FTW WELCOME INTRO -->
+
 </body>
 </html>
 
