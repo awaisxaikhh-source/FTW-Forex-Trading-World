@@ -3617,6 +3617,7 @@ let ftwTimeframe = "15m";
 let ftwBars = [];
 let ftwRefreshTimer = null;
 
+ 
 async function loadFTWCandles(){
 
   const canvas = document.getElementById("ftwCandleCanvas");
@@ -3626,45 +3627,79 @@ async function loadFTWCandles(){
 
   try{
 
-    if(status && !ftwBars.length){
-  status.innerText = "CONNECTING TO XAUUSD...";
+    if(status){
+      status.innerText = "CONNECTING TO XAUUSD...";
     }
 
+    // FTW TIMEFRAME CONVERSION
+    const timeframeMap = {
+      M1: "1m",
+      M5: "5m",
+      M15: "15m",
+      H1: "1h",
+      H4: "4h",
+      D1: "1d",
+      "1m": "1m",
+      "5m": "5m",
+      "15m": "15m",
+      "1h": "1h",
+      "4h": "4h",
+      "1d": "1d"
+    };
+
+    const interval = timeframeMap[ftwTimeframe];
+
+    if(!interval){
+      throw new Error("Invalid timeframe: " + ftwTimeframe);
+    }
+
+    // API REQUEST
     const url =
       "https://biquote.io/api/XAUUSD/ohlc?interval="
-      + ftwTimeframe + "&limit=100";
+      + interval + "&limit=100";
 
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      cache: "no-store"
+    });
 
     if(!response.ok){
-      throw new Error("API response error");
+      throw new Error("API HTTP Error: " + response.status);
     }
 
     const result = await response.json();
 
-    if(!result.bars || result.bars.length === 0){
-      throw new Error("No candle data");
+    if(!result.bars || !Array.isArray(result.bars) || result.bars.length === 0){
+      throw new Error("No candle data received");
     }
 
+    // API RETURNS NEWEST FIRST
     ftwBars = result.bars.slice().reverse();
 
+    // DRAW CHART
     drawFTWCandles();
 
     if(status){
-  status.innerText = "";
+      status.innerText = "LIVE DATA CONNECTED";
+      status.style.color = "#20c997";
     }
+
+    console.log("FTW XAUUSD DATA CONNECTED");
+    console.log("Timeframe:", interval);
+    console.log("Candles:", ftwBars.length);
 
   }catch(error){
 
-    console.error("FTW Chart Error:",error);
+    console.error("FTW Chart Error:", error);
 
     if(status){
       status.innerText = "DATA CONNECTION FAILED";
+      status.style.color = "#ff5252";
     }
 
     drawFTWMessage("DATA CONNECTION FAILED");
   }
 }
+
  
 function drawFTWCandles(){
 
