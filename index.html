@@ -3777,6 +3777,7 @@ function drawFTWCandles(){
     ema12!==null && ema26!==null
     ? ema12-ema26
     : null;
+ const mac = macd;
 
   const last = bars[bars.length-1];
   const currentPrice = Number(last.close);
