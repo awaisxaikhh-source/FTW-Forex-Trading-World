@@ -1078,30 +1078,61 @@ style="
 
   <hr style="border:0;border-top:1px solid #292929;margin:20px 0;">
 
-  <b style="color:#e4c36b;">SUPPORT & RESISTANCE</b>
+  
+<b style="color:#e4c36b;">SUPPORT & RESISTANCE</b>
 
-  <div style="margin-top:12px;color:#aaa;font-size:13px;">
-    Support: <b style="color:white;">--</b>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;">
+
+  <div style="background:#10251f;border:1px solid #176b50;padding:14px;border-radius:10px;">
+    <small style="color:#20c997;">SUPPORT LEVEL</small>
+    <div id="ftwSupport" style="font-size:19px;color:#20c997;font-weight:bold;margin-top:8px;">--</div>
   </div>
 
-  <div style="margin-top:9px;color:#aaa;font-size:13px;">
-    Resistance: <b style="color:white;">--</b>
+  <div style="background:#291719;border:1px solid #803b40;padding:14px;border-radius:10px;">
+    <small style="color:#ff5252;">RESISTANCE LEVEL</small>
+    <div id="ftwResistance" style="font-size:19px;color:#ff5252;font-weight:bold;margin-top:8px;">--</div>
   </div>
+
+</div>
 
   <hr style="border:0;border-top:1px solid #292929;margin:20px 0;">
 
-  <b style="color:#e4c36b;">RISK MANAGEMENT</b>
+  
+<b style="color:#e4c36b;">RISK MANAGEMENT</b>
 
-  <div style="margin-top:12px;color:#aaa;font-size:13px;">
-    Risk Level: <b style="color:#e4c36b;">NOT CALCULATED</b>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;">
+
+  <div style="background:#151a20;padding:13px;border-radius:10px;">
+    <small style="color:#999;">RISK LEVEL</small>
+    <div id="ftwRiskLevel" style="color:#e4c36b;font-weight:bold;margin-top:8px;">NOT CALCULATED</div>
   </div>
 
-  <div style="margin-top:15px;padding:12px;background:#151a20;border-radius:9px;">
-    <b style="color:#e4c36b;font-size:12px;">AI MARKET EXPLANATION</b>
-    <p style="font-size:12px;color:#999;margin-bottom:0;">
-      Waiting for verified market analysis engine...
-    </p>
+  <div style="background:#151a20;padding:13px;border-radius:10px;">
+    <small style="color:#999;">STOP LOSS</small>
+    <div id="ftwStopLoss" style="color:#ff5252;font-weight:bold;margin-top:8px;">--</div>
   </div>
+
+  <div style="background:#151a20;padding:13px;border-radius:10px;">
+    <small style="color:#999;">RISK / REWARD</small>
+    <div id="ftwRiskReward" style="color:white;font-weight:bold;margin-top:8px;">--</div>
+  </div>
+
+  <div style="background:#151a20;padding:13px;border-radius:10px;">
+    <small style="color:#999;">POSITION RISK</small>
+    <div id="ftwPositionRisk" style="color:white;font-weight:bold;margin-top:8px;">--</div>
+  </div>
+
+</div>
+
+<div style="margin-top:15px;padding:14px;background:#151a20;border:1px solid #80672d;border-radius:10px;">
+
+  <b style="color:#e4c36b;font-size:12px;">AI MARKET EXPLANATION</b>
+
+  <p id="ftwAIExplanation" style="font-size:12px;color:#aaa;line-height:1.7;margin-bottom:0;">
+    Waiting for verified market analysis engine...
+  </p>
+
+</div>
 
   <p style="font-size:10px;color:#777;margin-top:15px;">
     Analysis is not yet connected to a verified prediction engine. No live trading signal is currently available.
@@ -3634,14 +3665,14 @@ async function loadFTWCandles(){
     drawFTWMessage("DATA CONNECTION FAILED");
   }
 }
-
-
+ 
 function drawFTWCandles(){
 
   const canvas = document.getElementById("ftwCandleCanvas");
-  if(!canvas || !ftwBars.length) return;
+  if(!canvas || !ftwBars || !ftwBars.length) return;
 
   const ctx = canvas.getContext("2d");
+
   const W = canvas.width;
   const H = canvas.height;
 
@@ -3650,145 +3681,241 @@ function drawFTWCandles(){
   ctx.fillRect(0,0,W,H);
 
   const bars = ftwBars.slice(-75);
- 
-// FTW TECHNICAL INDICATOR CALCULATIONS
 
-const closes = bars.map(b => Number(b.close));
+  if(bars.length < 2) return;
 
-// EMA CALCULATION
-function ftwEMA(values, period){
-  if(values.length < period) return null;
+  const closes = bars.map(b => Number(b.close));
 
-  const multiplier = 2 / (period + 1);
-  let ema = values.slice(0,period)
-    .reduce((a,b)=>a+b,0) / period;
+  // EMA CALCULATION
+  function ftwEMA(values,period){
 
-  for(let i=period;i<values.length;i++){
-    ema = (values[i]-ema)*multiplier+ema;
+    if(values.length < period) return null;
+
+    const multiplier = 2/(period+1);
+
+    let ema = values.slice(0,period)
+      .reduce((a,b)=>a+b,0)/period;
+
+    for(let i=period;i<values.length;i++){
+      ema = (values[i]-ema)*multiplier+ema;
+    }
+
+    return ema;
   }
 
-  return ema;
-}
+  // RSI CALCULATION
+  function ftwRSI(values,period=14){
 
-// RSI CALCULATION
-function ftwRSI(values, period=14){
-  if(values.length <= period) return null;
+    if(values.length <= period) return null;
 
-  let gains=0, losses=0;
+    let gains = 0;
+    let losses = 0;
 
-  for(let i=values.length-period;i<values.length;i++){
-    const change=values[i]-values[i-1];
-    if(change>0) gains+=change;
-    else losses-=change;
+    for(let i=values.length-period;i<values.length;i++){
+
+      const change = values[i]-values[i-1];
+
+      if(change>0) gains+=change;
+      else losses-=change;
+    }
+
+    if(losses===0) return 100;
+
+    const rs = gains/losses;
+
+    return 100-(100/(1+rs));
   }
 
-  if(losses===0) return 100;
+  // INDICATORS
+  const ema20 = ftwEMA(closes,20);
+  const ema50 = ftwEMA(closes,50);
+  const ema12 = ftwEMA(closes,12);
+  const ema26 = ftwEMA(closes,26);
 
-  const rs=(gains/period)/(losses/period);
-  return 100-(100/(1+rs));
-}
+  const rsi = ftwRSI(closes,14);
 
-const ema20=ftwEMA(closes,20);
-const ema50=ftwEMA(closes,50);
-const ema12=ftwEMA(closes,12);
-const ema26=ftwEMA(closes,26);
-const rsi=ftwRSI(closes,14);
+  const macd =
+    ema12!==null && ema26!==null
+    ? ema12-ema26
+    : null;
 
-const macd =
-  ema12!==null && ema26!==null
-  ? ema12-ema26
-  : null;
- // FTW MARKET TREND
-const trendBox = document.getElementById("ftwMarketTrend");
+  const last = bars[bars.length-1];
+  const currentPrice = Number(last.close);
 
-if(trendBox){
-  if(ema20 === null || ema50 === null || macd === null){
-    trendBox.innerText = "WAITING";
-    trendBox.style.color = "#e4c36b";
+  // UPDATE LIVE PRICE
+  const priceBox = document.getElementById("ftwLivePrice");
+
+  if(priceBox){
+    priceBox.innerText = currentPrice.toFixed(2);
   }
-  else if(ema20 > ema50 && macd > 0){
-    trendBox.innerText = "BULLISH";
-    trendBox.style.color = "#20c997";
+
+  // MARKET TREND
+  let trend = "WAITING";
+
+  if(ema20!==null && ema50!==null && macd!==null){
+
+    if(ema20>ema50 && macd>0){
+      trend = "BULLISH";
+    }
+    else if(ema20<ema50 && macd<0){
+      trend = "BEARISH";
+    }
+    else{
+      trend = "NEUTRAL";
+    }
   }
-  else if(ema20 < ema50 && macd < 0){
-    trendBox.innerText = "BEARISH";
-    trendBox.style.color = "#ff5252";
+
+  const trendBox = document.getElementById("ftwMarketTrend");
+
+  if(trendBox){
+    trendBox.innerText = trend;
+    trendBox.style.color =
+      trend==="BULLISH" ? "#20c997" :
+      trend==="BEARISH" ? "#ff5252" : "#e4c36b";
   }
-  else{
-    trendBox.innerText = "NEUTRAL";
-    trendBox.style.color = "#e4c36b";
+
+  // BULLISH / BEARISH SCORE
+  let bullishScore = 50;
+
+  if(ema20!==null && ema50!==null){
+    if(ema20>ema50) bullishScore+=20;
+    else if(ema20<ema50) bullishScore-=20;
   }
- // FTW BULLISH / BEARISH SCORE
 
-let bullishScore = 50;
+  if(macd!==null){
+    if(macd>0) bullishScore+=20;
+    else if(macd<0) bullishScore-=20;
+  }
 
-if(ema20 !== null && ema50 !== null){
-  if(ema20 > ema50) bullishScore += 20;
-  else if(ema20 < ema50) bullishScore -= 20;
-}
+  if(rsi!==null){
+    if(rsi>55) bullishScore+=10;
+    else if(rsi<45) bullishScore-=10;
+  }
 
-if(macd !== null){
-  if(macd > 0) bullishScore += 20;
-  else if(macd < 0) bullishScore -= 20;
-}
+  bullishScore = Math.max(0,Math.min(100,bullishScore));
 
-if(rsi !== null){
-  if(rsi > 55) bullishScore += 10;
-  else if(rsi < 45) bullishScore -= 10;
-}
+  const bearishScore = 100-bullishScore;
 
-bullishScore = Math.max(0, Math.min(100, bullishScore));
+  const bullPercent = document.getElementById("ftwBullishPercent");
+  const bearPercent = document.getElementById("ftwBearishPercent");
 
-const bearishScore = 100 - bullishScore;
+  const bullBar = document.getElementById("ftwBullishBar");
+  const bearBar = document.getElementById("ftwBearishBar");
 
-const bullPercent = document.getElementById("ftwBullishPercent");
-const bearPercent = document.getElementById("ftwBearishPercent");
+  if(bullPercent) bullPercent.innerText = bullishScore+"%";
+  if(bearPercent) bearPercent.innerText = bearishScore+"%";
 
-const bullBar = document.getElementById("ftwBullishBar");
-const bearBar = document.getElementById("ftwBearishBar");
+  if(bullBar) bullBar.style.width = bullishScore+"%";
+  if(bearBar) bearBar.style.width = bearishScore+"%";
 
-if(bullPercent) bullPercent.innerText = bullishScore + "%";
-if(bearPercent) bearPercent.innerText = bearishScore + "%";
+  // UPDATE INDICATOR VALUES
+  const rsiBox = document.getElementById("ftwRSIValue");
+  const macdBox = document.getElementById("ftwMACDValue");
+  const emaBox = document.getElementById("ftwEMAValue");
 
-if(bullBar) bullBar.style.width = bullishScore + "%";
-if(bearBar) bearBar.style.width = bearishScore + "%";
-}
- 
- // FTW INDICATOR VALUES
-const rsiBox = document.getElementById("ftwRSIValue");
-if(rsiBox){
-  rsiBox.innerText = rsi === null ? "--" : rsi.toFixed(2);
-}
+  if(rsiBox){
+    rsiBox.innerText = rsi!==null ? rsi.toFixed(2) : "--";
+  }
 
-const macdBox = document.getElementById("ftwMACDValue");
-if(macdBox){
-  macdBox.innerText = macd === null ? "--" : macd.toFixed(3);
-}
+  if(macdBox){
+    macdBox.innerText = macd!==null ? mac.toFixed(3) : "--";
+  }
 
-const emaBox = document.getElementById("ftwEMAValue");
-if(emaBox){
-  emaBox.innerText = ema20 === null || ema50 === null
-    ? "--"
-    : ema20.toFixed(2) + " / " + ema50.toFixed(2);
-}
+  if(emaBox){
+    emaBox.innerText =
+      ema20!==null && ema50!==null
+      ? ema20.toFixed(2)+" / "+ema50.toFixed(2)
+      : "--";
+  }
 
+  // SUPPORT & RESISTANCE
+  const support = Math.min(...bars.map(b=>Number(b.low)));
+  const resistance = Math.max(...bars.map(b=>Number(b.high)));
 
-  const minPrice = Math.min(...bars.map(b=>Number(b.low)));
+  const supportBox = document.getElementById("ftwSupport");
+  const resistanceBox = document.getElementById("ftwResistance");
+
+  if(supportBox){
+    supportBox.innerText = support.toFixed(2);
+  }
+
+  if(resistanceBox){
+    resistanceBox.innerText = resistance.toFixed(2);
+  }
+
+  // RISK MANAGEMENT
+  const riskBox = document.getElementById("ftwRiskLevel");
+  const stopBox = document.getElementById("ftwStopLoss");
+  const rewardBox = document.getElementById("ftwRiskReward");
+  const positionBox = document.getElementById("ftwPositionRisk");
+
+  if(riskBox) riskBox.innerText = "NOT CALCULATED";
+  if(stopBox) stopBox.innerText = "--";
+  if(rewardBox) rewardBox.innerText = "--";
+  if(positionBox) positionBox.innerText = "--";
+
+  // AI MARKET EXPLANATION
+  const aiBox = document.getElementById("ftwAIExplanation");
+
+  if(aiBox){
+
+    if(trend==="WAITING"){
+      aiBox.innerText =
+        "Insufficient candle data. Waiting for technical indicators.";
+    }
+    else{
+
+      let explanation =
+        "Market trend: "+trend+". ";
+
+      if(rsi!==null){
+
+        if(rsi>=70){
+          explanation+="RSI indicates overbought conditions. ";
+        }
+        else if(rsi<=30){
+          explanation+="RSI indicates oversold conditions. ";
+        }
+        else{
+          explanation+="RSI is in a neutral range. ";
+        }
+      }
+
+      if(macd!==null){
+        explanation+=
+          macd>0
+          ? "MACD is positive. "
+          : macd<0
+          ? "MACD is negative. "
+          : "MACD is neutral. ";
+      }
+
+      explanation+=
+        "These indicators describe the available candle data and do not confirm a future price direction or trading signal.";
+
+      aiBox.innerText = explanation;
+    }
+  }
+
+  // CHART SETTINGS
+  const top = 35;
+  const bottom = 25;
+  const right = 65;
+
+  const chartWidth = W-right;
+  const chartHeight = H-top-bottom;
+
   const maxPrice = Math.max(...bars.map(b=>Number(b.high)));
+  const minPrice = Math.min(...bars.map(b=>Number(b.low)));
 
   const range = maxPrice-minPrice || 1;
-  const top = 35;
-  const bottom = H-30;
-  const right = 85;
-  const chartWidth = W-right;
-  const chartHeight = bottom-top;
 
   function priceY(price){
-    return bottom-((price-minPrice)/range)*chartHeight;
+    return top+((maxPrice-price)/range)*chartHeight;
   }
 
-  // Grid
-  ctx.strokeStyle = "#242424";
+  // GRID
+  ctx.strokeStyle = "#252a2a";
   ctx.lineWidth = 1;
 
   for(let i=0;i<=5;i++){
@@ -3803,13 +3930,13 @@ if(emaBox){
     const price = maxPrice-(range/5)*i;
 
     ctx.fillStyle = "#999";
-    ctx.font = "12px Arial";
-    ctx.fillText(price.toFixed(2),chartWidth+8,y+4);
+    ctx.font = "11px Arial";
+    ctx.fillText(price.toFixed(2),chartWidth+5,y+4);
   }
 
-  // Candles
+  // CANDLESTICKS
   const slot = chartWidth/bars.length;
-  const candleWidth = Math.max(3,slot*0.65);
+  const candleWidth = Math.max(2,slot*0.65);
 
   bars.forEach((b,i)=>{
 
@@ -3823,14 +3950,14 @@ if(emaBox){
     const color =
       close>=open ? "#20c997" : "#ff5252";
 
-    // Wick
+    // WICK
     ctx.strokeStyle = color;
     ctx.beginPath();
     ctx.moveTo(x,priceY(high));
     ctx.lineTo(x,priceY(low));
     ctx.stroke();
 
-    // Body
+    // BODY
     ctx.fillStyle = color;
 
     const yOpen = priceY(open);
@@ -3842,31 +3969,24 @@ if(emaBox){
       candleWidth,
       Math.max(2,Math.abs(yClose-yOpen))
     );
+
   });
 
-  // Chart title
+  // CHART TITLE
   ctx.fillStyle = "#e4c36b";
-  ctx.font = "bold 18px Arial";
-  ctx.fillText("FTW • XAUUSD",15,22);
+  ctx.font = "bold 16px Arial";
+  ctx.fillText("FTW • XAUUSD",12,22);
 
-  // Latest close
-  const last = bars[bars.length-1];
- 
-// Update FTW latest market price
-const priceBox = document.getElementById("ftwLivePrice");
-
-if(priceBox){
-  priceBox.innerText = Number(last.close).toFixed(2);
-}
-
-
+  // LATEST PRICE
   ctx.fillStyle = "#20c997";
-  ctx.font = "bold 13px Arial";
+  ctx.font = "bold 12px Arial";
+
   ctx.fillText(
-    Number(last.close).toFixed(2),
+    currentPrice.toFixed(2),
     chartWidth+5,
-    priceY(Number(last.close))-8
+    Math.max(top+12,priceY(currentPrice)-8)
   );
+
 }
 
 
